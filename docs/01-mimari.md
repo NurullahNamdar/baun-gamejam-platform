@@ -1,290 +1,163 @@
 # 01 · Mimari
 
-> BAÜN Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu — İleri İnternet Programlama dönem projesi
-> Durum: taslak v0.1 · Bu belge kodla birlikte güncellenir; her mimari karar değişikliği `docs/kararlar/` altına kısa bir ADR olarak eklenir.
+> Bu belge kodun bugünkü halini anlatır. Karar değişiklikleri `docs/kararlar/` altındadır; tablolar `02`, izinler `03`, tehditler `04`, uç noktalar `06` numaralı belgededir.
 
 ## 1. Genel bakış
 
 ```mermaid
 flowchart LR
-  subgraph Tarayici[Tarayıcı]
+  subgraph T[Tarayıcı]
     U[Kullanıcı]
-    IF[[HTML5 oyun iframe<br/>sandbox, opak origin]]
+    G[[HTML5 oyun<br/>sandbox iframe]]
   end
-
-  subgraph Sunucu[Sunucu · Docker Compose]
-    C[Caddy<br/>HTTPS · güvenlik başlıkları]
-    W[web<br/>Next.js App Router]
-    A[api<br/>NestJS · /api/v1]
-    K[worker<br/>NestJS · BullMQ tüketicileri]
+  subgraph S[Sunucu · Docker Compose]
+    C[Caddy<br/>HTTPS, yönlendirme]
+    W[web<br/>Next.js]
+    A[api<br/>NestJS]
+    K[worker<br/>NestJS, HTTP yok]
     P[(PostgreSQL)]
-    R[(Redis<br/>kuyruk · hız sınırı · önbellek)]
-    M[(MinIO<br/>private · public · games)]
+    D[(Disk<br/>private · public · games)]
+    B[backup<br/>gece yedeği]
   end
-
-  subgraph Dis[Harici servisler]
-    SMTP[SMTP]
-    GH[GitHub REST API]
-  end
-
-  U -->|app.alanadi| C
-  C -->|/api/*| A
-  C -->|diğer her şey| W
-  W -->|sunucu tarafı fetch, çerez aktarımı| A
-  A --> P
-  A --> R
-  A -->|imzalı süreli URL| M
-  K --> P
-  K --> R
-  K --> M
-  K --> SMTP
-  K --> GH
-  IF -->|games.ayri-alan| C
-  C -->|yalnızca statik dosya| M
+  U -- "site adresi: /api/*" --> C --> A
+  U -- "site adresi: diğer" --> C --> W
+  G -- "oyun adresi" --> C
+  W -- "sunucu tarafı istek, çerez aktarımı" --> A
+  A --> P & D
+  K --> P & D
+  K -. SMTP .-> E[E-posta sunucusu]
+  A -. HTTPS .-> H[GitHub API]
+  B --> P & D
 ```
 
-- **Tek origin:** `app.<alan>` altında web ve API aynı origin'den sunulur (Caddy `/api/*` isteklerini API'ye yönlendirir). Oturum çerezi `__Host-` önekli, `HttpOnly`, `Secure`, `SameSite=Lax`. Böylece CORS gerekmez ve CSRF yüzeyi küçülür.
-- **Oyunlar ayrı origin'de:** HTML5 oyunlar `games.<ayrı-alan>` üzerinden, yalnızca statik dosya olarak sunulur. Ana sitede `sandbox="allow-scripts allow-pointer-lock"` iframe içinde açılır, `allow-same-origin` hiç verilmez.
-- **Uzun işler kuyrukta:** E-posta, PDF, görsel işleme, GitHub çekimi ve hatırlatmalar `worker` sürecinde çalışır. API isteği yalnızca işi kuyruğa ekler.
+- **Site tek adresten sunulur.** Caddy `/api/*` isteklerini API'ye, kalanını Next.js'e verir. Bu yüzden CORS gerekmez ve oturum çerezi `__Host-` önekiyle yalnızca bu adrese bağlanır.
+- **Oyunlar ayrı adrestedir.** API, `Host` başlığı oyun adresi olan isteğe yalnızca statik oyun dosyası döner; o adresten hiçbir uç noktaya ulaşılamaz.
+- **Uzun işler `worker` sürecindedir:** e-posta, zamanlı duyuru, hatırlatma, süresi dolan davet, otomatik kesinleştirme, saklama politikası.
+- Veritabanı, API ve web dışarıya kapalıdır; yalnızca Caddy 80 ve 443'ü dinler.
 
-## 2. Teknoloji seçimleri ve gerekçeleri
+## 2. Teknoloji ve gerekçe
 
-| Katman | Seçim | Gerekçe |
+| Katman | Seçim | Neden |
 |---|---|---|
-| Dil | TypeScript (strict) | Doküman tip güvenliği istiyor; web, API ve paylaşılan şemalar tek dilde |
-| Monorepo | pnpm workspaces + Turborepo | Paylaşılan tipler ve doğrulama şemaları tek yerde; tek komutla build, test ve lint |
-| Web | Next.js (App Router) | Vitrin ve arşiv sayfaları için SSR ve SEO; paneller için React; görsel optimizasyonu hazır |
-| UI | Tailwind CSS + shadcn/ui (Radix) | Erişilebilir hazır bileşenler (klavye, odak, ARIA); tasarım token'ları CSS değişkenleriyle, açık/koyu tema ve etkinlik teması aynı mekanizmayla |
-| Form | react-hook-form + zod | İstemci ve sunucu **aynı zod şemasını** kullanır (doküman iki tarafta doğrulama istiyor) |
-| API | NestJS | Modül, guard, interceptor ve filter yapısı; katman ayrımı ve merkezi hata yönetimi doğal; savunmada anlatması kolay |
-| ORM | Prisma + ham SQL migrasyonları | Tip güvenli sorgular; CHECK kısıtı, kısmi unique indeks ve `FOR UPDATE` gibi ihtiyaçlar için migrasyona SQL eklenir |
-| Veritabanı | PostgreSQL | İlişkisel, transaction, kısmi indeks, JSONB, `citext` |
-| Kuyruk | BullMQ + Redis | Yeniden deneme, gecikmeli iş, zamanlanmış iş; Redis ayrıca hız sınırı ve önbellek deposu |
-| Dosya | MinIO (S3 uyumlu) | Özel/genel/oyun kovaları ayrı; imzalı süreli URL; üretimde başka S3 servisine geçiş kolay |
-| E-posta | Nodemailer + SMTP, geliştirmede Mailpit | Gerçek e-posta göndermeden test |
-| PDF | Sertifika ve raporlar için HTML şablon → PDF (Playwright/Chromium, worker içinde) | Tema ve şablonlar HTML ile yönetilir |
-| Excel/CSV | exceljs, csv-stringify | Rapor dışa aktarımı |
-| Görsel | sharp | Küçük resim, WebP, EXIF temizleme |
-| Zararlı dosya | Tür/boyut/imza kontrolü + ClamAV (opsiyonel Compose profili) | Doküman zararlı dosya kontrolü istiyor |
-| Test | Vitest/Jest (birim), Supertest + Testcontainers (entegrasyon), Playwright (E2E), k6 (performans) | Doküman üç test türünü ve ölçümlü performans testini istiyor |
-| Kalite | ESLint, Prettier, `pnpm audit`, Dependabot, gitleaks (pre-commit) | Bağımlılık kontrolü ve gizli anahtar sızıntısı önleme |
-| Yayın | Docker Compose + Caddy (otomatik HTTPS) | Sunucuya bağımsız; aynı Compose dosyası geliştirmede de çalışır |
+| Dil | TypeScript (strict) | Web, API ve ortak kurallar aynı tipleri kullanır |
+| Depo | pnpm workspaces | `packages/shared` içindeki enum, izin, ayar şeması ve tema kuralları tek yerde |
+| Web | Next.js 16 (App Router), React 19, Tailwind 4 | Vitrin ve arşiv sunucuda üretilir (hız, arama motoru); paneller aynı projede istemci bileşeni |
+| İstemci verisi | TanStack Query | Yükleniyor, hata, yenileme ve önbellek tek desenle |
+| API | NestJS 12 | Modül, guard, pipe ve filter yapısı; yetki ve hata yönetimi tek noktada |
+| Veri erişimi | Drizzle ORM | Tipli ve parametreli SQL; CHECK ve kısmi unique şemada yazılır, ek motor indirmez |
+| Veritabanı | PostgreSQL 16 | Transaction, satır kilidi, kısmi indeks, EXCLUDE kısıtı, JSONB |
+| Kuyruk | PostgreSQL tabloları (`email_outbox`, `jobs`) | İş kaydı onu doğuran işlemle aynı transaction'da oluşur; ek servis yok |
+| Dosya | Disk, üç ayrı alan | Özel dosya yalnızca yetki kontrolünden geçen API yanıtıyla akar |
+| Parola | Node `crypto.argon2` (argon2id) | OWASP önerisi, yerel modül derlemesi gerektirmez |
+| PDF | pdf-lib | Tarayıcı motoru olmadan Türkçe karakterli belge ve QR |
+| Tablo | exceljs | xlsx ve csv çıktısı |
+| Görsel | sharp | WebP'ye yeniden kodlama, EXIF temizleme, küçük resim |
+| Test | Vitest, Playwright, axe | Gerçek PostgreSQL ve gerçek HTTP ile entegrasyon, tarayıcıda akış ve erişilebilirlik |
+| Yayın | Docker Compose, Caddy | Tek sunucuda tekrarlanabilir kurulum, otomatik HTTPS |
 
-> Kütüphane sürümleri kurulum anında güncel kararlı sürüme sabitlenir ve `pnpm-lock.yaml` ile kilitlenir.
+Ayrıntılı gerekçe ve vazgeçilen seçenekler: [ADR-0001](kararlar/0001-teknoloji-yigini.md), [ADR-0002](kararlar/0002-sade-altyapi.md).
 
-## 3. Monorepo klasör yapısı
+## 3. Klasörler
 
 ```
-gamejam-platform/
-├─ apps/
-│  ├─ web/                    Next.js
-│  │  └─ src/
-│  │     ├─ app/
-│  │     │  ├─ (vitrin)/      Katman 2: etkinlik vitrini, arşiv, oyun sayfaları, canlı duvar
-│  │     │  ├─ (panel)/       Katman 1: rol bazlı paneller
-│  │     │  └─ (auth)/        giriş, aktivasyon, şifre sıfırlama
-│  │     ├─ components/       ui/ (shadcn), panel/, vitrin/
-│  │     ├─ features/         modül bazlı istemci kodu (basvuru, egitim, jam…)
-│  │     ├─ lib/api/          tipli API istemcisi
-│  │     └─ theme/            token'lar, etkinlik teması uygulayıcı
-│  └─ api/                    NestJS
-│     └─ src/
-│        ├─ main.ts           HTTP girişi
-│        ├─ worker.ts         Kuyruk tüketicisi girişi (aynı modüller, ayrı süreç)
-│        ├─ common/           guard, filter, interceptor, decorator, pipe
-│        ├─ infra/            prisma, redis, storage, mail, queue, github, pdf
-│        └─ modules/          her modül: controller → service → repository
-├─ packages/
-│  ├─ shared/                 zod şemaları, enum'lar, izin sabitleri, hata kodları
-│  ├─ db/                     prisma/schema.prisma, migrations/, seed/ (sentetik veri)
-│  └─ config/                 tsconfig, eslint, prettier ortak ayarları
-├─ infra/
-│  ├─ compose.yml             geliştirme
-│  ├─ compose.prod.yml        üretim
-│  ├─ Caddyfile
-│  └─ scripts/                yedekleme, geri yükleme
-├─ e2e/                       Playwright testleri (AT-01…AT-24 dahil)
-├─ perf/                      k6 senaryoları
-└─ docs/                      bu belgeler, ADR'ler, test ve güvenlik raporları
+apps/api/src
+  main.ts · worker.ts       iki giriş noktası, aynı modüller
+  app.ts                    sıra: oyun adresi ayrımı → istek kimliği → helmet → çerez → rotalar
+  common/                   access.guard (yetki), http (dekoratörler, doğrulama), errors, crypto, logger
+  infra/                    dosya, e-posta, bildirim, denetim, dışa aktarma
+  modules/<ad>/             *.module.ts (rotalar), *.service.ts (iş kuralı), saf hesaplar (ranking, scoring, team-generator)
+  db/schema · drizzle/      tablo tanımları ve migrasyonlar
+  demo/ · assets/oyunlar    sentetik demo verisi ve beş özgün oyun
+apps/web/src
+  app/                      sayfalar (ince), vitrin sunucu bileşeni, panel istemci bileşeni
+  features/<ad>/            ekranların kendisi
+  ui/                       ortak bileşen takımı · lib/ API istemcisi, biçimlendirme, tema
+packages/shared/src         enum, izin, hata kodu, ayar şeması, varsayılanlar, tema ve kontrast kuralı
+infra/                      compose, Caddyfile, yedekleme, yayın kontrolü
+e2e/                        akış, erişilebilirlik ve sayfa hızı testleri
 ```
 
 ## 4. Katmanlar
 
-Her API modülü aynı düzende yazılır:
-
-| Katman | Sorumluluk | Yasak |
+| Katman | Sorumluluk | Yapmaz |
 |---|---|---|
-| `*.controller.ts` | HTTP: rota, guard/decorator, DTO doğrulama, yanıt DTO'su | İş kuralı, Prisma çağrısı |
-| `*.service.ts` | İş kuralları, transaction sınırları, yetki ayrıntısı (kaynak sahipliği) | HTTP nesneleri |
-| `*.repository.ts` | Prisma sorguları, sayfalama, filtre | İş kuralı |
-| `dto/` | `packages/shared` içindeki zod şemalarından türetilir | — |
-| `*.policy.ts` | Kaynak bazlı yetki kararları (ör. "bu transkripti kim görebilir") | — |
+| Rota (controller) | Yol, izin dekoratörü, zod doğrulaması | İş kuralı |
+| Servis | İş kuralı, transaction, kaynak sahipliği, yanıtın alanlarını seçme | HTTP nesnesi kullanmaz |
+| Saf hesap | Puan, sıralama, takım dağıtımı, hakediş tutarı | Veritabanına erişmez; birim testi kolaydır |
+| Şema ve migrasyon | Tekillik, CHECK, tetikleyici | — |
 
-**Yanıt DTO'ları her zaman açık listedir.** Veritabanı nesnesi doğrudan döndürülmez; böylece şifre özeti, not veya kişisel veri kazara sızmaz. Herkese açık arşiv için ayrı `Public*Dto` tipleri vardır.
+Ayrı bir repository katmanı bilerek yok: Drizzle sorguları zaten tipli ve test edilebilir, ara katman yalnızca tekrar üretirdi. Yanıtlarda tablo nesnesi doğrudan dönmez; servis göndereceği alanları tek tek seçer.
 
-## 5. Modüller ve gereksinim eşlemesi
+## 5. Bir isteğin yolculuğu
 
-| Doküman maddesi | API modülü | Not |
-|---|---|---|
-| 01 Kullanıcı ve yetki | `auth`, `users`, `memberships` | Global rol yalnızca sistem yöneticisi; diğer roller etkinlik bazlı |
-| 02 Etkinlik ve tema | `events`, `themes`, `phases`, `faq` | Taslak/yayın/arşiv; ayarları önceki etkinlikten kopyalama |
-| 03 Başvuru formu | `applications`, `form-fields`, `catalog` (fakülte/bölüm) | Dinamik alanlar, e-posta doğrulama, mükerrer engeli |
-| 04 Değerlendirme ve seçim | `reviews`, `selection`, `github` | Bağımsız puan, ağırlıklı sıralama, asil/yedek |
-| 05 Kabul ve katılım onayı | `invitations`, `quotas`, `mail` | Atomik kontenjan, outbox, yedek daveti |
-| 06 Eğitim kampı | `trainings`, `materials`, `qa`, `feedback` | Takvim, materyal, soru-cevap |
-| 07 Ücret ve hakediş | `tariffs`, `payouts` | Anlık görüntü (snapshot), düzeltme kaydı |
-| 08 Yoklama | `attendance` | Süreli imzalı QR, manuel, değişiklik geçmişi |
-| 09 Yaratıcı girdiler | `creative-inputs` | Görünürlük kuralları |
-| 10 Takım oluşturma | `teams`, `team-generator` | Önizleme, tohumlu rastgelelik, geçmiş |
-| 11 Game Jam süreci | `jam`, `team-tasks`, `devlogs`, `support` | Zamanlı tema açıklama, süre uzatma |
-| 12 Oyun teslim | `games`, `builds`, `game-hosting` | Sürümler, son tarih, kesinleştirme, yayın onayı |
-| 13 Jüri | `jury`, `awards`, `voting` | Ağırlık doğrulama, kilitleme, eşitlik kuralı |
-| 14 Duyuru ve bildirim | `announcements`, `notifications`, `email-templates`, `reminders` | Planlı yayın, okunma durumu |
-| 15 Medya | `media`, `moderation`, `live-wall` | Görünürlük, rapor, canlı duvar (SSE) |
-| 16 Sertifika | `certificates` | Kurala göre otomatik tanımlama, doğrulama, iptal |
-| 17 Sponsor ve bütçe | `sponsors`, `budget`, `inventory`, `catering`, `org-tasks` | Hakediş maliyeti bütçeye yansır |
-| 18 Arşiv | `archive` | Salt okunur, kişisel veri filtreli |
-| 19 Panel ve istatistik | `reports` | Grafik verisi, Excel/CSV/PDF |
-| 20 Yapılandırma ilkesi | `settings` | Bkz. §6.3 |
-| 21–24 | `audit`, `files`, `common/*` | Çapraz konular |
+`POST /api/v1/me/applications/:id/respond` (daveti onaylama) örneği:
+
+1. Caddy isteği API'ye iletir, istemci IP'sini ekler.
+2. `AccessGuard`: IP sınırı → çerezden oturum → kullanıcı sınırı → CSRF belirteci ve `Origin` → erişim kuralı.
+3. `zod` gövdeyi doğrular; bilinmeyen alan reddedilir.
+4. `SelectionService.respond` tek transaction açar: başvurunun sahibi mi, davet süresi geçti mi, `confirmed_count < capacity` koşullu güncelleme, başvuru durumu, katılımcı rolü, denetim kaydı.
+5. Hata olursa `ErrorFilter` yalnızca `{ code, message, requestId }` döner; ayrıntı sunucu günlüğündedir.
 
 ## 6. Çapraz konular
 
-### 6.1 Kimlik doğrulama ve oturum
-- Parolalar **argon2id** ile özetlenir. En az 10 karakter; sızdırılmış parola listesine karşı kontrol opsiyonel.
-- **Sunucu tarafı oturum:** Rastgele 256 bit token çerezde, veritabanında yalnızca SHA-256 özeti tutulur. Boşta kalma ve mutlak süre sınırı var. Kullanıcı "tüm oturumlardan çık" diyebilir, parola değişince diğer oturumlar düşer.
-- **Tek kullanımlık bağlantılar:** Aktivasyon, parola sıfırlama ve e-posta doğrulama için `auth_token` tablosu kullanılır (özet, amaç, `expires_at`, `used_at`). Kullanım tek bir `UPDATE … WHERE used_at IS NULL AND expires_at > now()` ile atomik yapılır (AT-05).
-- **Kabul edilen öğrenci hesabı:** Süreli aktivasyon bağlantısıyla açılır, kullanıcı ilk girişte parolasını kendisi belirler. Geçici parola seçeneği de ayarlardan açılabilir; o durumda `must_change_password = true`.
-- **Hız sınırı:** Girişe hem IP hem hesap başına sayaç uygulanır (Redis). Aşılırsa artan bekleme süresi devreye girer ve olay denetim kaydına yazılır. Hata mesajı hesabın var olup olmadığını belli etmez.
+### 6.1 Oturum ve yetki
+Sunucu tarafı oturum: çerezde rastgele 256 bit belirteç, veritabanında SHA-256 özeti. En çok 7 gün, 24 saat işlem yapılmazsa düşer. Çıkış, parola değişimi ve pasifleştirme oturumu anında iptal eder. Yetki üç aşamalıdır: rol → etkinlik → kaynağın sahibi. Ayrıntı: [03](03-yetki-matrisi.md).
 
-### 6.2 Yetkilendirme
-Ayrıntı: `03-yetki-matrisi.md`. Özet:
-1. **Rol:** Global olarak yalnızca `SYSTEM_ADMIN` var. Diğer roller `event_membership` tablosunda etkinlik bazlıdır ve bir kişi aynı etkinlikte birden fazla role sahip olabilir.
-2. **Etkinlik kapsamı:** Rota parametresindeki `eventId`, kullanıcının o etkinlikteki rolleriyle karşılaştırılır (`@RequireEventPermission('application.review')`).
-3. **Kaynak sahipliği:** Servis katmanındaki `*.policy.ts` dosyaları kontrol eder (ör. transkripti yalnızca sahibi ve o etkinliğin organizatörü görür).
-4. Sorgular her zaman `eventId` ve gerekirse `userId` ile kapsamlanır. Kimlikler UUID'dir, ama yetki kontrolü bundan bağımsız olarak her istekte yapılır (IDOR/BOLA).
-
-### 6.3 Dinamik yapılandırma (madde 20)
-Kural: **Hiçbir iş parametresi kodda sabit değildir.** İki yerde tutulur:
-
+### 6.2 Dinamik yapılandırma
 | Nerede | Ne | Neden |
 |---|---|---|
-| İlişkisel tablolar | Kontenjanlar, başvuru form alanları, değerlendirme kriterleri, jüri kriterleri, ücret tarifeleri, yaratıcı girdi tanımları, sertifika şablon ve kuralları, ödül kategorileri, aşama tarihleri, tema sürümleri | Bütünlük kısıtı, geçmiş kaydı ve sorgulanabilirlik gerekiyor |
-| `event.settings` (JSONB, zod şemalı, `schemaVersion`) | Sayısal eşikler ve anahtarlar: e-posta alan adı, devam eşiği, geç kalma dakikası, QR yenileme süresi, öncelikli sınıflar ve puanları, takım dağılımı, davet yanıt süresi, eşitlik kuralı sırası, veri saklama süresi | Basit değerler; tek şema ile doğrulanır ve panelden tek formla düzenlenir |
+| Tablolar | Kontenjan, form alanı, değerlendirme ve jüri ölçütü, tarife, yaratıcı girdi türü, belge şablonu ve koşulu, ödül kategorisi, aşama, tema | Geçmiş, bütünlük kısıtı ve sorgu gerekir |
+| `events.settings` (JSONB, zod şemalı) | Eşikler ve anahtarlar: devam yüzdesi, QR süresi, öncelik puanı, takım dağılımı, eşitlik kuralı, kota, saklama süresi | Tek formdan düzenlenir, tek şemayla doğrulanır |
 
-- "Önceki etkinlikten kopyala" ayarları, form alanlarını, kriterleri, tarifeleri, şablonları ve aşamaları kopyalar (tarihler yeni yıla kaydırılır). Tema yeni bir taslak sürüm olarak kopyalanır.
-- Sistem varsayılanları `packages/shared/defaults.ts` içinde durur, ama yalnızca yeni etkinlik oluşturulurken başlangıç değeri olarak kullanılır.
+`packages/shared/src/defaults.ts` yalnızca **yeni** etkinliğin başlangıç değeridir. "Önceki etkinlikten kopyala" bütün yapılandırmayı taşır, tarihleri yeni yıla kaydırır; kişi ve başvuru taşımaz.
 
-### 6.4 Arka plan işleri ve outbox
-- **E-posta outbox:** Kabul gibi işlemler aynı transaction içinde `email_outbox` tablosuna kayıt ekler. Worker bu kayıtları okuyup gönderir; hata olursa üstel bekleme ile yeniden dener, sonunda `FAILED` olarak işaretler. Panelden tekrar gönderilebilir. **E-posta hatası kabul kaydını geri almaz** (AT-04).
-- Kuyruklar: `mail`, `pdf`, `media`, `github`, `reminders`, `reports`. Zamanlanmış işler (hatırlatma, süresi dolan davetlerin kapatılması, yedek aday daveti) BullMQ'nun tekrarlayan işleriyle çalışır.
-- **Zamana bağlı görünürlük kuyruğa bırakılmaz:** Tema açıklama ve sonuç yayını sorgu anında `now() >= reveal_at` kontrolüyle yapılır. Kuyruk gecikse bile tema erken okunamaz (AT-11).
+### 6.3 Arka plan işleri
+- E-posta, onu doğuran işlemle aynı transaction'da `email_outbox`'a yazılır. Worker `FOR UPDATE SKIP LOCKED` ile alır; hata olursa artan beklemeyle 5 kez dener. Kabul kaydı e-posta hatasından etkilenmez.
+- Bütün zamanlı işler tekrar çalıştırılabilir; yinelenmeyi `dedupe_key` tekilliği önler.
+- **Görünürlük worker'a bırakılmaz.** Jam teması ve sonuçlar sorgu anında açıklanma zamanına bakılarak döner; worker dursa da erken görünmez.
 
-### 6.5 Dosyalar
-- Üç kova var: `private` (transkript, ödeme belgeleri), `public` (yayınlanmış görseller, logolar), `games` (HTML5 oyun paketleri).
-- Yükleme akışı: boyut sınırı (akış sırasında kesilir) → içerikten tür tespiti (magic byte) ve izin listesi → uzantı ile türün eşleşmesi → güvenli ad (UUID anahtar; asıl ad yalnızca görüntülemek için temizlenerek saklanır) → SHA-256 → ClamAV taraması (profil açıksa) → `file_object` kaydı.
-- **Özel dosyalar** yalnızca yetki kontrolünden sonra üretilen kısa süreli (ör. 60 sn) imzalı URL ile açılır. Kovanın genel erişimi kapalıdır.
-- Görseller: sharp ile yeniden kodlanır (EXIF ve gömülü içerik temizlenir), küçük resim ve WebP üretilir.
-- Kotalar: kullanıcı ve takım başına toplam boyut ayardan gelir.
+### 6.4 Dosyalar
+Yükleme zinciri: boyut → içerikten tür tespiti → izin listesi → uzantı eşleşmesi → içerik taraması → kota → görselde yeniden kodlama → sunucunun ürettiği adla taşıma. Kullanıcının verdiği ad yola karışmaz. Özel dosya `no-store` ve `sandbox` politikasıyla gönderilir.
 
-### 6.6 HTML5 oyun izolasyonu
-- Oyun paketi (zip) worker'da açılır: zip-slip kontrolü, dosya sayısı ve toplam boyut sınırı, izin verilen uzantılar, `index.html` zorunlu. Sunucu tarafında **hiçbir oyun kodu çalıştırılmaz.**
-- Paket `games` kovasına `/<oyunId>/<sürüm>/` altında yazılır ve ayrı origin'den yalnızca statik olarak sunulur. Yanıtlarda kısıtlı CSP, `X-Content-Type-Options: nosniff` ve `Cross-Origin-Resource-Policy` başlıkları yer alır.
-- Ana sitede oyun `sandbox="allow-scripts allow-pointer-lock"` iframe'de açılır. Opak origin nedeniyle oyun ana sitenin çerezlerine, `localStorage`'ına ve API'sine erişemez (AT-23).
+HTML5 paketi açılırken klasör dışına yazma, sembolik bağlantı, izinsiz uzantı, dosya sayısı ve açılmış boyut denetlenir. Paketten hiçbir şey sunucuda çalıştırılmaz.
 
-### 6.7 Eş zamanlılık ve bütünlük
-| Senaryo | Mekanizma |
+### 6.5 Eş zamanlılık ve bütünlük
+| Durum | Çözüm |
 |---|---|
-| Son kontenjana eş zamanlı iki kabul (AT-02) | `UPDATE quota SET confirmed = confirmed + 1 WHERE id = $1 AND confirmed < capacity`; etkilenen satır 0 ise reddedilir. Ayrıca `CHECK (confirmed <= capacity)` |
-| Mükerrer başvuru (AT-01) | `UNIQUE (event_id, applicant_id)` ve `UNIQUE (event_id, student_no)` |
-| Mükerrer yoklama (AT-09) | `UNIQUE (session_id, user_id)` |
-| Eş zamanlı oylar (AT-24) | `UNIQUE (event_id, voter_id)` ve tek transaction |
-| Takım üyeliği | Kısmi unique: `(event_id, user_id) WHERE left_at IS NULL` |
-| Son sürümün kesinleşmesi | Kısmi unique: `(game_id) WHERE is_final` |
-| Onaylı hakediş | Durum `APPROVED` sonrası güncelleme yalnızca `payout_adjustment` ile (AT-16, AT-17) |
+| Son kontenjana iki onay | `UPDATE quotas … WHERE confirmed_count < capacity` ve CHECK kısıtı |
+| Mükerrer başvuru | `UNIQUE (event_id, applicant_id)` ve `UNIQUE (event_id, student_no)` |
+| Mükerrer yoklama, oy | Tekil kısıt ve transaction |
+| Tek kullanımlık bağlantı | `UPDATE … WHERE used_at IS NULL AND expires_at > now()` |
+| Bir kişi, bir aktif takım | `left_at IS NULL` koşullu kısmi unique |
+| Onaylı hakediş, gönderilmiş jüri puanı, kesin sürüm, yayınlanmış tema, denetim kaydı | Veritabanı tetikleyicisi değişikliği reddeder; servis atlansa bile korunur |
+| Çakışan ekipman tahsisi | `EXCLUDE USING gist` |
 
-Kritik işlemler `SERIALIZABLE` ya da `FOR UPDATE` kilidiyle çalışır. Serileştirme hatasında sınırlı sayıda yeniden deneme yapılır.
+### 6.6 Dış servis kesintisi
+- **GitHub:** 4 sn zaman aşımı, 6 saatlik önbellek, art arda üç hatada 2 dakika istek atmama. Kesintide eski veri işaretlenerek gösterilir, değerlendirme sürer.
+- **SMTP:** kuyrukta bekler, panelden durumu görülür ve yeniden denenir.
 
-### 6.8 Harici servis kesintileri
-- **GitHub:** Yanıtlar `github_profile_cache` tablosunda saklanır. Zaman aşımı kısa tutulur ve devre kesici (circuit breaker) kullanılır. GitHub yanıt vermezse önbellekteki veri "eski veri" uyarısıyla gösterilir, değerlendirme akışı durmaz (AT-21).
-- **SMTP:** Outbox sayesinde iş akışı e-postaya bağımlı değildir.
-- **MinIO/Redis:** Sağlık kontrolü (`/api/health`) var. Kuyruk erişilemezse API anlamlı bir hata döner, veri tutarlılığı bozulmaz.
+### 6.7 Hata, günlük, denetim
+Hata kodları `packages/shared/src/errors.ts` içindedir. Günlük satırları JSON'dur; parola, belirteç, e-posta, telefon, öğrenci numarası ve adres alanları yazılmadan maskelenir, sorgu metni hiç yazılmaz. Kritik işlemler yalnızca eklenebilen `audit_logs` tablosuna düşer (rol, seçim, kabul, süre ve ödeme onayı, takım değişikliği, süre uzatma, jüri gönderimi, belge iptali, tema yayını, ayar değişikliği, transkript görüntüleme).
 
-### 6.9 Hata yönetimi, loglama, denetim
-- **Merkezi `AllExceptionsFilter`:** İstemciye `{ code, message, requestId }` döner. Yığın izi ve SQL ayrıntısı asla dönmez.
-- **Hata kodları** `packages/shared/errors.ts` içinde tanımlıdır (ör. `QUOTA_FULL`, `DEADLINE_PASSED`, `THEME_NOT_REVEALED`). Web tarafı bu kodlara göre Türkçe mesaj gösterir.
-- **Yapılandırılmış log (pino):** Her istekte `requestId` var. Parola, token, öğrenci numarası, telefon ve dosya URL'si gibi alanlar logdan otomatik maskelenir (redaction listesi).
-- **`audit_log`:** Kritik işlemler kaydedilir: rol atama, kabul/ret, seçim değişikliği, ücret ve süre onayı, ödeme, takım değişikliği, süre uzatma, jüri kesinleştirme, sertifika iptali, tema yayını, ayar değişikliği, transkript görüntüleme.
+### 6.8 İki katmanlı tema
+- **Panel:** sabit BAÜN renkleri, açık ve koyu tema.
+- **Vitrin:** her etkinliğin kendi tema sürümü (renk, yazı tipi, desen, logo, kapak, bölüm sırası). Renkler onaltılık biçimde, yazı tipleri izin listesinden seçilir; metin ve zemin çiftleri WCAG AA kontrastını sağlamazsa sunucu yayınlamaz. Yayınlanan sürüm değişmez, arşivlenen dondurulur.
 
-### 6.10 İki katmanlı tema sistemi
-- **Katman 1 (panel kabuğu):** Sabit token'lar (BAÜN lacivert/turkuaz). Açık ve koyu tema `next-themes` ve CSS değişkenleriyle sağlanır.
-- **Katman 2 (etkinlik vitrini):** `event_theme` sürümlerinden gelir: renk token'ları, yazı tipi (izinli listeden), logo, kapak, arka plan, ana sayfa bölüm sırası.
-- **Sürümleme:** Yayınlanan sürüm değiştirilemez; düzenleme yeni taslak sürüm açar. Etkinlik arşivlenince yayınlanmış tema `FROZEN` olur. Tema varlıkları içerik özetiyle adlandırılır ve üzerine yazılmaz, bu yüzden yeni bir tema eskisini etkileyemez (AT-20).
-- **Ön izleme:** `?preview=<themeVersionId>` yalnızca organizatöre açıktır.
-- **Kullanıcı girdisi CSS'e doğrudan yazılmaz:** Renkler hex doğrulamasından geçer, yazı tipleri izin listesinden seçilir. CSS enjeksiyonu yoktur.
+### 6.9 Zaman
+Zamanlar `timestamptz` tutulur, `Europe/Istanbul` ile gösterilir. Süre kontrolü her zaman sunucudadır; tarayıcı saatine güvenilmez.
 
-### 6.11 Zaman
-- Tüm zamanlar `timestamptz` olarak tutulur, arayüzde `Europe/Istanbul` ile gösterilir.
-- Son tarih kontrollerinde **veritabanı zamanı** (`now()`) esas alınır, istemci saati dikkate alınmaz (AT-13).
-
-### 6.12 Web ve API güvenliği (madde 23, OWASP ASVS referanslı)
-| Tehdit | Önlem |
-|---|---|
-| SQL injection | Yalnızca Prisma parametreli sorguları; ham SQL sadece `Prisma.sql` etiketli şablonla. Kullanıcı girdisinden dinamik sütun veya sıralama adı yalnızca izin listesiyle |
-| XSS | React'in otomatik kaçışı; Markdown alanları (devlog, duyuru, açıklama) `rehype-sanitize` ile izin listesine göre render edilir; `dangerouslySetInnerHTML` yasak (lint kuralı); nonce'lu CSP |
-| CSRF | `SameSite=Lax` çerez + durum değiştiren her istekte `X-CSRF-Token` (oturuma bağlı token) + `Origin`/`Referer` kontrolü |
-| IDOR/BOLA | Etkinlik kapsamlı guard + kaynak politikaları (`03-yetki-matrisi.md`); tablo güdümlü yetki testleri |
-| Doğrulama | Ortak zod şemaları hem istemcide hem sunucuda; sunucu bilinmeyen alanları reddeder (`strict`) |
-| Brute force, kötüye kullanım | `@nestjs/throttler` + Redis: genel API, giriş, e-posta kodu, oy ve yükleme uç noktalarına ayrı sınırlar |
-| Taşıma | Yalnızca HTTPS, HSTS; çerezler `Secure` |
-| Gizli bilgiler | Yalnızca ortam değişkenleri; `NEXT_PUBLIC_` önekiyle istemciye yalnızca gizli olmayan değerler; gitleaks pre-commit ve CI taraması |
-| Bağımlılıklar | `pnpm audit` CI adımı, Dependabot, kilit dosyası |
-| Hata mesajları | Genel mesaj + `requestId`; ayrıntı yalnızca sunucu logunda |
-| Denetim | `audit_log` (§6.9) |
-
-Tehdit analizi (STRIDE) ayrı bir belge olarak `docs/04-tehdit-analizi.md` dosyasında tutulacak.
+### 6.10 Performans
+- Açık sayfa verisi API içinde 10 sn önbellektedir; görseller WebP, küçük resimler ayrı, genel dosyalar bir yıl önbelleklenir.
+- Listeler sunucuda sayfalanır, süzülür ve sıralanır.
+- Sayfa başına yaklaşık 160–210 KB betik; oyun yalnızca "Oyna" denince yüklenir.
+- Ölçümler: [API](olcumler/api.md), [sayfalar](olcumler/sayfalar.md).
 
 ## 7. Ortamlar
 
 | Ortam | Nasıl | Veri |
 |---|---|---|
-| development | `docker compose -f infra/compose.yml up` (Postgres, Redis, MinIO, Mailpit) + `pnpm dev` | Sentetik seed |
-| test | CI'da Testcontainers ile her koşuda temiz veritabanı | Test fabrikaları |
-| production | `infra/compose.prod.yml` + Caddy + günlük `pg_dump` yedeği (şifreli, saklama süreli) + geri yükleme scripti | Demo için sentetik seed; gerçek öğrenci verisi kullanılmaz |
+| Geliştirme | `infra/compose.yml` (PostgreSQL, Mailpit) ve `pnpm dev` | Demo verisi |
+| Test | Her test dosyası kendi geçici veritabanını kurar ve siler | Test içinde üretilir |
+| Üretim | `infra/compose.prod.yml` | Demo verisi, her gece sıfırlanır; `DEMO_MODE=false` ile boş kurulum |
 
-- Yapılandırma yalnızca ortam değişkenleriyle yapılır (`.env.example` repoda durur, `.env` asla repoya girmez). Uygulama açılırken env değerleri zod ile doğrulanır; eksik veya geçersiz değer varsa uygulama başlamaz.
-- **Güvenlik başlıkları (Caddy + Helmet):** HSTS, CSP (nonce'lu), `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, `Permissions-Policy`.
-
-## 8. Kabul testleri → mekanizma
-
-| AT | Beklenen | Mekanizma | Test türü |
-|---|---|---|---|
-| 01 | Mükerrer başvuru engellenir | Unique kısıtlar + servis kontrolü | Entegrasyon |
-| 02 | Son kontenjana iki eş zamanlı kabul kotayı aşmaz | Atomik koşullu UPDATE + CHECK | Entegrasyon (paralel istek) |
-| 03 | Önceki ret tanınır | `student_no` ile geçmiş başvuru sorgusu → işaret ve öncelik puanı | Birim + entegrasyon |
-| 04 | E-posta hatasında kabul korunur, tekrar gönderilir | Outbox + yeniden deneme | Entegrasyon (SMTP hatası taklidi) |
-| 05 | Geçici kimlik bilgisi yeniden kullanılamaz | `used_at` atomik güncelleme | Entegrasyon |
-| 06 | Başkasının transkriptine erişim engellenir | `TranscriptPolicy` + imzalı URL | Entegrasyon + E2E |
-| 07 | Yetkisiz etkinliğe erişim engellenir | Etkinlik kapsamlı guard | Entegrasyon |
-| 08 | Süresi dolmuş QR reddedilir | HMAC imzalı, `exp` içeren token | Birim + entegrasyon |
-| 09 | Mükerrer yoklama reddedilir | Unique kısıt | Entegrasyon |
-| 10 | Yetersiz tasarımcıda tutarsız takım üretilmez | Üretimden önce fizibilite kontrolü → `TEAM_RULES_UNSATISFIABLE` | Birim |
-| 11 | Tema erken okunamaz | Sorgu anında `reveal_at` kontrolü, DTO'da alan yok | Entegrasyon |
-| 12 | Ayrılan üyenin yetkileri güncellenir | Takım yetkisi aktif üyelikten (`left_at IS NULL`) türetilir | Entegrasyon |
-| 13 | Süre sonrası teslim engellenir | DB zamanı + uzatma kaydı kontrolü | Entegrasyon |
-| 14 | Başka jürinin puanı değiştirilemez | Sahiplik politikası + `SUBMITTED` kilidi | Entegrasyon |
-| 15 | Hatalı ağırlıklar reddedilir | Ağırlık toplamı = 100, aralık doğrulaması | Birim |
-| 16 | Onaylı hakediş korunur | Tutar/oran snapshot'ı, onay sonrası doğrudan güncelleme yok | Entegrasyon |
-| 17 | Süre düzeltmesi denetlenir | `payout_adjustment` + `audit_log` | Entegrasyon |
-| 18 | Başka kişinin ücreti okunamaz | `PayoutPolicy` (yalnızca kendi kaydı) | Entegrasyon |
-| 19 | Zararlı/izinsiz dosya reddedilir | Magic byte + izin listesi + ClamAV | Entegrasyon |
-| 20 | Yeni tema eskiyi etkilemez | Değişmez tema sürümleri, içerik özetli varlıklar | Entegrasyon |
-| 21 | GitHub kesintisinde sistem çalışır | Önbellek + devre kesici + zaman aşımı | Entegrasyon (taklit sunucu) |
-| 22 | İptal belge geçersizdir | Doğrulama uç noktası `REVOKED` döner | Entegrasyon |
-| 23 | HTML5 oyun izoledir | Ayrı origin + sandbox; E2E'de iframe'den `document.cookie` ve `parent` erişimi denenir | E2E |
-| 24 | Eş zamanlı oylar tutarlı kalır | Unique kısıt + transaction | Entegrasyon (paralel istek) |
-
-## 9. Açık kararlar
-- [ ] Sunucu ve alan adı (arkadaşın sunucusu: işletim sistemi, Docker, RAM, alan adı). Oyunlar için ayrı alan adı mı alt alan adı mı?
-- [ ] ClamAV üretimde açık mı? (RAM ihtiyacı yaklaşık 1–1,5 GB)
-- [x] Halkın favorisi: **e-postasını doğrulayan her kullanıcı** oy verebilir (BAÜN dışından ziyaretçiler de, hafif bir hesap açarak). Kişi başına bir oy, kendi takımına oy yok, IP başına hız sınırı, şüpheli oy işareti. (Karar: 2026-12-08)
+Ortam değişkenleri açılışta zod ile doğrulanır; eksik veya geçersizse uygulama başlamaz.

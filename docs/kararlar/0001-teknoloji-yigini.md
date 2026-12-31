@@ -1,6 +1,6 @@
 # ADR-0001 · Teknoloji yığını
 
-- **Durum:** Kabul edildi
+- **Durum:** Kabul edildi; Prisma, BullMQ/Redis, MinIO ve Turborepo kararları [ADR-0002](0002-sade-altyapi.md) ile değişti
 - **Tarih:** 2026-12-08
 - **Karar veren:** Nurullah Namdar
 
@@ -26,16 +26,5 @@ Proje; tip güvenliği (TypeScript), ilişkisel veritabanı, katman ayrımı, me
 | JWT ile durumsuz oturum | Oturum iptali (çıkış, parola değişikliği, hesap pasifleştirme) zorlaşır; sunucu tarafı oturum seçildi |
 
 ## Sonuçlar
-- Kurulumda kullanılan sürümler aşağıya yazılır (Faz 0'da doldurulur).
-- Tek sunucuda Docker Compose; ölçek gerekirse servisler ayrılabilir.
-
-## Sürümler (Faz 0'da doldurulur)
-| Bileşen | Sürüm |
-|---|---|
-| Node.js (LTS) | |
-| pnpm | |
-| Next.js | |
-| NestJS | |
-| Prisma | |
-| PostgreSQL | |
-| Redis | |
+- Tek sunucuda Docker Compose ile çalışır.
+- Sürümler `pnpm-lock.yaml` ile kilitlidir. Teslimdeki ana sürümler: Node.js 24, Next.js 16.5, React 19.3, NestJS 12.8, Drizzle ORM 0.45, zod 4.6, Tailwind CSS 4.3, PostgreSQL 16, Playwright 1.63, Vitest 5.1.

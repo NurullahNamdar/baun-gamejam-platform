@@ -1,0 +1,100 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: '${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
+
+env:
+  # Yalnızca bu geçici ortamda kullanılan sahte değerler
+  NODE_ENV: test
+  TEST_DATABASE_URL: postgres://gamejam:ci-parola@localhost:5432/gamejam
+
+jobs:
+  test:
+    name: Tip, birim ve entegrasyon
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: ci-parola, POSTGRES_DB: gamejam }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U gamejam" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Bağımlılık denetimi
+        run: pnpm audit --audit-level moderate
+      - name: Gizli bilgi taraması (bütün geçmiş)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --no-banner
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Üretilen belgeler güncel mi
+        run: pnpm --filter @gj/api belge && git diff --exit-code docs/02-veri-modeli.md docs/06-api.md
+
+  e2e:
+    name: Tarayıcı akışları ve erişilebilirlik
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: ci-parola, POSTGRES_DB: gamejam }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U gamejam" --health-interval 5s --health-retries 10
+    env:
+      NODE_ENV: production
+      DATABASE_URL: postgres://gamejam:ci-parola@localhost:5432/gamejam
+      APP_URL: http://localhost:3000
+      GAMES_URL: http://127.0.0.1:3001
+      APP_SECRET: ci-icin-sahte-deger-0123456789-0123456789
+      STORAGE_DIR: ${{ github.workspace }}/.storage
+      DEMO_MODE: 'true'
+      DEMO_PASSWORD: ci-demo-parolasi
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --prod=false
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm db:migrate && pnpm db:seed
+      - name: Uygulamayı başlat
+        run: |
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          (cd apps/api && node dist/main.js & cd apps/api && node dist/worker.js &)
+          (HOSTNAME=127.0.0.1 PORT=3000 node apps/web/.next/standalone/apps/web/server.js &)
+          for i in $(seq 1 60); do curl -sf localhost:3001/api/v1/health && curl -sf -o /dev/null localhost:3000/gizlilik && break; sleep 1; done
+      - run: pnpm test:e2e akislar erisilebilirlik
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-raporu, path: playwright-report, retention-days: 14 }
+
+  docker:
+    name: Üretim kurulumu
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ortam dosyası (geçici)
+        run: |
+          printf 'APP_HOST=gamejam.localhost\nGAMES_HOST=oyun.localhost\nDB_PASSWORD=%s\nAPP_SECRET=%s\nDEMO_MODE=true\nDEMO_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "$(openssl rand -hex 8)" > infra/.env
+          echo '127.0.0.1 gamejam.localhost oyun.localhost' | sudo tee -a /etc/hosts
+      - run: docker compose -f infra/compose.prod.yml --env-file infra/.env up -d --build
+      - name: Yayın kontrolü
+        env: { NODE_TLS_REJECT_UNAUTHORIZED: '0' } # yalnızca burada: Caddy .localhost için kendi imzaladığı sertifikayı kullanır
+        run: |
+          for i in $(seq 1 60); do curl -ksf https://gamejam.localhost/api/v1/health && break; sleep 2; done
+          node infra/scripts/canli-kontrol.mjs https://gamejam.localhost https://oyun.localhost
+      - name: Yedek al ve geri yükle
+        run: |
+          DC="docker compose -f infra/compose.prod.yml --env-file infra/.env"
+          $DC exec -T backup sh /scripts/yedekle.sh
+          sudo chown -R "$USER" infra/backups
+          sh infra/scripts/geri-yukle.sh "$(ls infra/backups | tail -1)"
+          for i in $(seq 1 30); do curl -ksf https://gamejam.localhost/api/v1/health && exit 0; sleep 2; done; exit 1
+      - if: failure()
+        run: docker compose -f infra/compose.prod.yml --env-file infra/.env logs --tail 80

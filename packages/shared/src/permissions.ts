@@ -1,7 +1,7 @@
 import type { EventRole } from './enums.js';
 
 /** docs/03-yetki-matrisi.md belgesinin kod karşılığı. İkisi birlikte güncellenir. */
-export const GLOBAL_PERMISSIONS = ['user.manage', 'event.create', 'membership.assign', 'report.global', 'audit.global'] as const;
+export const GLOBAL_PERMISSIONS = ['user.manage', 'event.create', 'membership.assign', 'audit.global'] as const;
 export type GlobalPermission = (typeof GLOBAL_PERMISSIONS)[number];
 
 const ORGANIZER = [
@@ -9,20 +9,20 @@ const ORGANIZER = [
   'application.list', 'application.config', 'application.review', 'transcript.read', 'selection.manage', 'invitation.manage',
   'training.view', 'training.manage', 'material.manage', 'material.read', 'training.answer',
   'attendance.open', 'attendance.manage', 'attendance.report', 'duration.approve', 'tariff.manage', 'payout.self', 'payout.manage',
-  'creative.manage', 'team.manage', 'support.handle', 'jam.theme.read', 'jam.manage', 'game.monitor', 'game.publish',
+  'creative.manage', 'team.manage', 'support.handle', 'jam.manage', 'game.monitor', 'game.publish',
   'jury.manage', 'jury.monitor', 'results.manage',
   'announcement.manage', 'media.post', 'media.view', 'media.moderate',
-  'certificate.manage', 'certificate.self', 'org.manage', 'report.view', 'audit.read',
+  'certificate.manage', 'org.manage', 'report.view', 'audit.read',
 ] as const;
 const TRAINER = [
   'training.view', 'material.manage', 'material.read', 'training.answer', 'attendance.open', 'attendance.manage',
-  'duration.submit', 'payout.self', 'support.handle', 'media.post', 'media.view', 'certificate.self',
+  'duration.submit', 'payout.self', 'support.handle', 'media.post', 'media.view',
 ] as const;
-const JURY = ['training.view', 'jury.evaluate', 'media.post', 'media.view', 'certificate.self'] as const;
+const JURY = ['training.view', 'jury.evaluate', 'media.post', 'media.view'] as const;
 const PARTICIPANT = [
   'training.view', 'material.read', 'training.participate', 'attendance.checkin', 'attendance.self',
-  'creative.self', 'creative.team', 'team.workspace', 'support.create', 'game.submit',
-  'media.post', 'media.view', 'certificate.self',
+  'creative.self', 'team.workspace', 'support.create', 'game.submit',
+  'media.post', 'media.view',
 ] as const;
 
 export type EventPermission =

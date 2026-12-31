@@ -7,16 +7,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "tsc -p tsconfig.json && concurrently -k \"tsc -p tsconfig.json --watch --preserveWatchOutput\" \"node --watch dist/main.js\" \"node --watch dist/worker.js\"",
+    "dev": "tsc -p tsconfig.json && concurrently -k \"tsc -p tsconfig.json --watch --preserveWatchOutput\" \"node --env-file-if-exists=../../.env --watch dist/main.js\" \"node --env-file-if-exists=../../.env --watch dist/worker.js\"",
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
     "test": "vitest run",
     "perf": "vitest run -c vitest.perf.config.ts perf/",
     "belge": "vitest run -c vitest.perf.config.ts belge/",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node dist/db/migrate.js",
-    "db:seed": "node dist/db/seed.js",
-    "admin:create": "node dist/db/create-admin.js"
+    "db:migrate": "node --env-file-if-exists=../../.env dist/db/migrate.js",
+    "db:seed": "node --env-file-if-exists=../../.env dist/db/seed.js",
+    "admin:create": "node --env-file-if-exists=../../.env dist/db/create-admin.js"
   },
   "dependencies": {
     "@gj/shared": "workspace:*",

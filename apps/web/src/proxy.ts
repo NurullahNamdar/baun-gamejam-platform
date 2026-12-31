@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const games = new URL(process.env.GAMES_URL ?? 'http://games.localhost:3001').origin;
+const games = new URL(process.env.GAMES_URL ?? 'http://127.0.0.1:3001').origin;
 const isDev = process.env.NODE_ENV !== 'production';
 
 /** Her sayfaya tek kullanımlık nonce'lu içerik güvenlik politikası. Satır içi betik ancak bu nonce ile çalışır. */
