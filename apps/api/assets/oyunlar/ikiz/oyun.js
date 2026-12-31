@@ -2,7 +2,7 @@
 /* Tek girdiyle iki karakter: soldaki sağa giderken sağdaki sola gider. Aynı renkteki ışıkları yakala, taşlardan kaç. */
 let ofs, dusen, bekleme, can, sure;
 Oyun({
-  baslik: 'İkiz', ipucu: 'Sol-sağ: ikizler zıt yönde hareket eder. Işıkları topla, taşlardan kaç', renk: '#F28F25',
+  baslik: 'İkiz', ipucu: 'İkizler zıt yönde hareket eder. Işıkları topla, taşlardan kaç', renk: '#F28F25',
   hazirla() { ofs = 60; dusen = []; can = 3; sure = 0; },
   baslat() { ofs = 60; dusen = []; bekleme = 0.7; can = 3; sure = 0; },
   adim(o, dt) {

@@ -27,7 +27,7 @@ export type Config = z.infer<typeof Env>;
 
 /** Eksik veya geçersiz ortam değişkeninde uygulama başlamaz; değerler hata mesajına yazılmaz. */
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = Env.safeParse(source);
+  const parsed = Env.safeParse(Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''))); // boş değer = tanımsız
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
     throw new Error(`Ortam değişkenleri geçersiz:\n${lines.join('\n')}`);

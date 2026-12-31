@@ -1,0 +1,100 @@
+# Üretim: docker compose -f infra/compose.prod.yml --env-file infra/.env up -d --build
+name: gamejam
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://gamejam:${DB_PASSWORD:?}@db:5432/gamejam
+  APP_URL: https://${APP_HOST:?}
+  GAMES_URL: https://${GAMES_HOST:?}
+  APP_SECRET: ${APP_SECRET:?}
+  STORAGE_DIR: /data/storage
+  SMTP_URL: ${SMTP_URL:-}
+  MAIL_FROM: ${MAIL_FROM:-BAÜN Game Jam <no-reply@${APP_HOST}>}
+  GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+  DEMO_MODE: ${DEMO_MODE:-false}
+  DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: [/tmp]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: '${DB_PASSWORD:?}', POSTGRES_DB: gamejam }
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [ic]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U gamejam'], interval: 5s, retries: 20 }
+
+  # Her açılışta migrasyonları uygular; demo modunda ve veritabanı boşsa örnek etkinlikleri kurar.
+  migrate:
+    <<: *hardened
+    restart: 'no'
+    build: { context: .., target: api }
+    image: gamejam-api
+    environment: *app-env
+    command: ['sh', '-c', 'node dist/db/migrate.js && if [ "$$DEMO_MODE" = true ]; then node dist/db/seed.js --if-empty; fi']
+    volumes: [storage:/data]
+    networks: [ic]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *hardened
+    image: gamejam-api
+    environment: *app-env
+    volumes: [storage:/data]
+    networks: [ic, dis]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/api/v1/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      start_period: 20s
+
+  worker:
+    <<: *hardened
+    image: gamejam-api
+    environment: *app-env
+    command: ['node', 'dist/worker.js']
+    volumes: [storage:/data]
+    networks: [ic, dis]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  web:
+    <<: *hardened
+    build: { context: .., target: web }
+    image: gamejam-web
+    environment: { INTERNAL_API_URL: 'http://api:3001', GAMES_URL: 'https://${GAMES_HOST:?}' }
+    networks: [ic]
+    depends_on: { api: { condition: service_healthy } }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment: { APP_HOST: '${APP_HOST:?}', GAMES_HOST: '${GAMES_HOST:?}' }
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy:/data']
+    networks: [ic, dis]
+    depends_on: [web, api]
+
+  # Her gece 03:15'te (İstanbul) veritabanı ve dosya yedeği alır, 7 gün saklar.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { TZ: Europe/Istanbul, PGHOST: db, PGUSER: gamejam, PGPASSWORD: '${DB_PASSWORD:?}', PGDATABASE: gamejam }
+    command: ['sh', '/scripts/yedek-zamanla.sh']
+    volumes: ['./scripts:/scripts:ro', './backups:/backups', 'storage:/data:ro']
+    networks: [ic]
+    depends_on: { db: { condition: service_healthy } }
+
+networks:
+  ic: { internal: true }
+  dis: {}
+volumes:
+  db:
+  storage:
+  caddy:

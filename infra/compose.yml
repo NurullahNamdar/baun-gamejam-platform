@@ -1,0 +1,14 @@
+# Yerel geliştirme için PostgreSQL ve e-posta yakalayıcı. Uygulama "pnpm dev" ile çalışır.
+name: gamejam-dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: ornek-parola, POSTGRES_DB: gamejam }
+    ports: ['127.0.0.1:5432:5432']
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U gamejam'], interval: 5s, retries: 10 }
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+volumes:
+  db:

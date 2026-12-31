@@ -1,0 +1,27 @@
+# Dışarıya açık tek servis. Sertifikaları kendisi alır ve yeniler; HTTP isteklerini HTTPS'e yönlendirir.
+{$APP_HOST} {
+	encode zstd gzip
+	request_body {
+		max_size 210MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy api:3001
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+# HTML5 oyunların ayrı adresi. API bu Host'u görünce yalnızca oyun dosyası sunar.
+{$GAMES_HOST} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy api:3001
+}

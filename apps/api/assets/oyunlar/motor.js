@@ -59,7 +59,8 @@ window.Oyun = function Oyun(ayar) {
     if (durum !== 'oyun') {
       oyun.dikdortgen('rgba(11,10,31,.78)', 0, 0, G, Y);
       oyun.yazi(durum === 'menu' ? ayar.baslik : 'Oyun bitti', G / 2, 112, 32, ayar.renk);
-      oyun.yazi(durum === 'menu' ? ayar.ipucu : `Skor ${Math.floor(skor)}  ·  En iyi ${eniyi}`, G / 2, 148, 13);
+      const satirlar = durum === 'menu' ? ayar.ipucu.split(/(?<=\.) /) : [`Skor ${Math.floor(skor)}  ·  En iyi ${eniyi}`];
+      satirlar.forEach((satir, i) => oyun.yazi(satir, G / 2, 146 + i * 19, 13));
       if (Math.floor(an / 500) % 2) oyun.yazi('Başlamak için boşluk tuşuna bas veya dokun', G / 2, 196, 13, '#B9BAD3');
     }
     requestAnimationFrame(kare);

@@ -4,3 +4,8 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+# Dolaylı bağımlılıklardaki bilinen açıklar için en düşük sürüm (bkz. docs/07-guvenlik-raporu.md)
+overrides:
+  exceljs>unzipper: ^0.12.5
+  exceljs>uuid: ^11.1.1
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
