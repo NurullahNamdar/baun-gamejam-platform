@@ -1,17 +1,16 @@
 # 05 · Tasarım sistemi
 
-> Kaynak: claude.ai'deki "BAÜN Game Jam Platformu — Görsel Kimlik Taslakları" tuvali. Claude Code tuvali göremez; bu belge ve `docs/tasarim/taslaklar/` altındaki HTML dosyaları tuvalin repodaki karşılığıdır.
-> Taslak HTML'ler **referanstır**: düzen, renk ve tipografi esas alınır, kod birebir kopyalanmaz (içlerindeki `{{accent}}` gibi ifadeler taslak aracının sözdizimidir).
+> Uygulama koddan önce çizilen taslaklara dayanır (`docs/tasarim/taslaklar/`). Taslaklar yalnızca referanstır; geçerli olan bu belge ve `apps/web/src/app/globals.css` dosyasıdır.
 
 ## 1. İki katman
 
 | Katman | Nerede | Karakter |
 |---|---|---|
-| **1 · Platform kabuğu** | `(panel)` ve `(auth)` rotaları: organizatör, eğitmen, jüri, katılımcı panelleri, formlar, tablolar | BAÜN kurumsal renkleri, sade, yoğun veriyi okunur kılar. Açık ve koyu tema |
-| **2 · Etkinlik vitrini** | `(vitrin)` rotaları: etkinlik ana sayfası, geri sayım, oyun galerisi ve oyun sayfaları, canlı paylaşım duvarı, arşiv | Her etkinliğin kendi teması (`event_theme`). Koyu "gece" zemin, neon aksan ve piksel dokunuşları varsayılan temadır |
+| **1 · Platform kabuğu** | `/panel`, giriş ve hesap sayfaları: organizatör, eğitmen, jüri, katılımcı panelleri, formlar, tablolar | BAÜN kurumsal renkleri, sade, yoğun veriyi okunur kılar. Açık ve koyu tema |
+| **2 · Etkinlik vitrini** | `/etkinlik`, `/oyun`, `/arsiv`: etkinlik ana sayfası, geri sayım, oyun galerisi ve oyun sayfaları, canlı paylaşım duvarı, arşiv | Her etkinliğin kendi teması (`event_themes`). Koyu "gece" zemin, neon aksan ve piksel dokunuşları varsayılan temadır |
 
 Kurallar:
-- Kabuk token'ları koddadır (`apps/web/src/theme/shell.css`). Vitrin token'ları çalışma anında `event_theme.tokens` içinden CSS değişkeni olarak enjekte edilir.
+- Kabuk token'ları koddadır (`apps/web/src/app/globals.css`). Vitrin token'ları çalışma anında `event_themes.tokens` içinden CSS değişkeni olarak yazılır (`apps/web/src/lib/theme.ts`).
 - Vitrin teması kabuğu **etkilemez**. Panellerde yalnızca küçük bir etkinlik rozeti (etkinlik ana rengiyle) görünür.
 - BAÜN logosuna efekt, gölge, degrade eklenmez; düşük kontrastlı zeminde kullanılmaz. Logo yoksa "BAÜN" kısaltması Montserrat ExtraBold ile yazılır (Kurumsal Kimlik Kılavuzu).
 
@@ -100,7 +99,7 @@ Hepsi AA (4.5:1) eşiğini geçer. **Turkuaz `#31B7BC` açık zeminde metin olar
 | BAÜN kısaltması | Montserrat | 800 | Kurumsal kılavuz gereği |
 
 - Yazı tipleri Fontsource paketleriyle kendi sunucumuzdan sunulur (harici istek yok, CSP sade kalır).
-- Vitrin temasında yazı tipi değişebilir, ama yalnızca izinli listeden: Space Grotesk, Inter, Pixelify Sans, Silkscreen, Bricolage Grotesque, Outfit. Liste `packages/shared` içindedir ve Türkçe karakter desteği kontrol edilmiştir.
+- Vitrin temasında yazı tipi değişebilir, ama yalnızca izinli listeden: Space Grotesk, Inter, Bricolage Grotesque, Outfit. Liste `packages/shared` içindedir ve Türkçe karakter desteği kontrol edilmiştir.
 
 ## 4. Boyut, aralık, köşe
 
@@ -112,7 +111,7 @@ Hepsi AA (4.5:1) eşiğini geçer. **Turkuaz `#31B7BC` açık zeminde metin olar
 
 ## 5. Bileşenler ve durumlar
 
-shadcn/ui (Radix) temel alınır; renkler yukarıdaki token'lara bağlanır.
+Bileşenler `apps/web/src/ui/index.tsx` içinde projeye özel yazılmıştır; pencere için tarayıcının `dialog` öğesi, seçim için yerel `select` kullanılır. Renkler yukarıdaki token'lara bağlıdır.
 
 | Bileşen | Zorunlu durumlar |
 |---|---|
@@ -127,7 +126,7 @@ shadcn/ui (Radix) temel alınır; renkler yukarıdaki token'lara bağlanır.
 | Bildirim (toast) | başarı ve hata; ekran okuyucuya `aria-live` ile duyurulur |
 | Geri sayım | Jersey 15 rakamlar, birim etiketleri Inter; süre dolunca metne döner |
 
-İkonlar: Lucide (shadcn ile gelir), çizgi stili; emoji kullanılmaz.
+İkonlar: Lucide, çizgi stili; emoji kullanılmaz.
 
 ## 6. Ekranlar (taslaklar)
 
@@ -141,10 +140,10 @@ shadcn/ui (Radix) temel alınır; renkler yukarıdaki token'lara bağlanır.
 Taslaklarda bilinmeyen içerik `[TARİH]`, `[EĞİTMEN]` gibi yer tutucularla gösterildi; uygulamada bu alanlar etkinlik verisinden gelir.
 
 ## 7. Erişilebilirlik kontrol listesi
-- [ ] Tüm etkileşimler klavyeyle yapılabiliyor, odak halkası görünür (`--link` rengi, 2 px)
-- [ ] Her form alanının `<label>`'ı var; hatalar `aria-invalid` ve `aria-describedby` ile bağlı
-- [ ] Sayfa başına tek `h1`, başlık sırası atlanmıyor
-- [ ] İkon butonlarında `aria-label` var
-- [ ] Renk tek başına anlam taşımıyor
-- [ ] `prefers-reduced-motion` açıkken animasyonlar (tema açıklama, geri sayım) sadeleşiyor
-- [ ] axe taraması E2E testlerinde kritik ihlal vermiyor
+- [x] Tüm etkileşimler klavyeyle yapılabiliyor, odak halkası görünür (`--link` rengi, 2 px)
+- [x] Her form alanının `<label>`'ı var; hatalar `aria-invalid` ve `aria-describedby` ile bağlı
+- [x] Sayfa başına tek `h1`, başlık sırası atlanmıyor
+- [x] İkon butonlarında `aria-label` var
+- [x] Renk tek başına anlam taşımıyor
+- [x] `prefers-reduced-motion` açıkken animasyonlar (tema açıklama, geri sayım) sadeleşiyor
+- [x] axe WCAG 2.1 AA taraması bütün ekranlarda, açık ve koyu temada ihlal vermiyor
