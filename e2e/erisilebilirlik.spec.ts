@@ -14,7 +14,7 @@ async function audit(page: Page, path: string, scheme: 'light' | 'dark'): Promis
   await expect(page.locator('[aria-label="Yükleniyor"]')).toHaveCount(0);
   await page.waitForTimeout(600); // giriş animasyonu bitsin; yarı saydam metin yanlış kontrast ölçtürür
   const found: string[] = [];
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('iframe').analyze();
+  const { violations } = await new AxeBuilder({ page }).options({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, rules: { 'heading-order': { enabled: true } } }).exclude('iframe').analyze();
   for (const v of violations) found.push(`${path} [${scheme}] ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).join(' | ')}`);
   const headings = await page.evaluate(() => [...document.querySelectorAll('h1')].filter((h) => !h.closest('[inert]')).length); // tema ön izlemesi inert'tir
   if (headings !== 1) found.push(`${path}: h1 sayısı ${headings}`);
