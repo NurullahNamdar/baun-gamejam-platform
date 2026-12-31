@@ -134,7 +134,7 @@ export class AuthService {
 
   async requestReset(email: string): Promise<void> {
     const [user] = await this.db.select().from(users).where(and(eq(users.email, email), eq(users.isActive, true))).limit(1);
-    if (!user?.passwordHash) return;
+    if (!user?.passwordHash || this.isDemoAccount(user.email)) return;
     const [recent] = await this.db.select({ n: count() }).from(authTokens)
       .where(and(eq(authTokens.userId, user.id), eq(authTokens.purpose, 'PASSWORD_RESET'), gt(authTokens.createdAt, new Date(Date.now() - 60 * MINUTE))));
     if (recent!.n >= 3) return;
@@ -161,6 +161,7 @@ export class AuthService {
   }
 
   async changePassword(user: AuthUser, current: string, next: string): Promise<void> {
+    this.assertNotDemoAccount(user.email);
     const [row] = await this.db.select().from(users).where(eq(users.id, user.id));
     if (!row?.passwordHash || !(await verifyPassword(current, row.passwordHash))) {
       throw new AppError('INVALID_CREDENTIALS', { message: 'Mevcut parola hatalı.', fields: { current: 'Mevcut parola hatalı.' } });
@@ -174,6 +175,15 @@ export class AuthService {
   }
 
   // ── Demo ────────────────────────────────────────────────────────────────
+  /** Ortak demo hesapları bir ziyaretçinin parola değiştirmesiyle ya da pasifleştirmesiyle kilitlenmesin. */
+  private isDemoAccount(email: string): boolean {
+    return this.config.DEMO_MODE && DEMO_ACCOUNTS.some((a) => a.email === email);
+  }
+
+  assertNotDemoAccount(email: string): void {
+    if (this.isDemoAccount(email)) throw new AppError('CONFLICT', { message: 'Ortak demo hesabında bu işlem kapalı.' });
+  }
+
   demoAccounts() {
     return this.config.DEMO_MODE ? DEMO_ACCOUNTS.map(({ key, label, name, hint, path }) => ({ key, label, name, hint, path })) : [];
   }

@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Yetki matrisi: bütün uç noktalar > herkese açık uç noktalar yalnızca bilinen listedekilerdir 1`] = `
+[
+  "GET /auth/demo",
+  "GET /auth/me",
+  "GET /builds/:id/download",
+  "GET /demo/mails",
+  "GET /files/:id",
+  "GET /health",
+  "GET /media/:id/file",
+  "GET /public/archive",
+  "GET /public/certificates/:code",
+  "GET /public/events/:slug",
+  "GET /public/events/:slug/form",
+  "GET /public/events/:slug/media",
+  "GET /public/games/:slug",
+  "GET /public/home",
+  "POST /auth/activate",
+  "POST /auth/code",
+  "POST /auth/code/verify",
+  "POST /auth/demo",
+  "POST /auth/forgot",
+  "POST /auth/login",
+  "POST /auth/reset",
+]
+`;

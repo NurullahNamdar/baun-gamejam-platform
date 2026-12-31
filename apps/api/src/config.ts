@@ -15,6 +15,8 @@ const Env = z.object({
   MAIL_FROM: z.string().default('BAÜN Game Jam <no-reply@gamejam.test>'),
   GITHUB_API_URL: z.url().default('https://api.github.com'),
   GITHUB_TOKEN: z.string().optional(),
+  /** Herkese açık sayfaların API içindeki önbellek süresi (saniye). 0 kapatır. */
+  PUBLIC_CACHE_SECONDS: z.coerce.number().int().min(0).default(10),
   DEMO_MODE: z.stringbool().default(false),
   DEMO_PASSWORD: z.string().min(10).optional(),
 }).refine((e) => new URL(e.APP_URL).origin !== new URL(e.GAMES_URL).origin, {

@@ -13,8 +13,7 @@
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "db:generate": "pnpm --filter @gj/api db:generate",
     "db:migrate": "pnpm --filter @gj/api db:migrate",
-    "db:seed": "pnpm --filter @gj/api db:seed",
-    "db:reset": "pnpm --filter @gj/api db:reset"
+    "db:seed": "pnpm --filter @gj/api db:seed"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

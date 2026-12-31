@@ -45,7 +45,7 @@ export class Harness {
     this.storage = await mkdtemp(path.join(tmpdir(), 'gj-'));
     this.config = loadConfig({
       NODE_ENV: 'test', DATABASE_URL: url.toString(), APP_URL: 'http://localhost:3000', GAMES_URL: 'http://games.localhost:3001',
-      APP_SECRET: 'x'.repeat(40), STORAGE_DIR: this.storage, DEMO_MODE: 'false', ...env,
+      APP_SECRET: 'x'.repeat(40), STORAGE_DIR: this.storage, DEMO_MODE: 'false', PUBLIC_CACHE_SECONDS: '0', ...env,
     });
     process.env.NODE_ENV = 'test';
     this.app = await createApp(this.config);

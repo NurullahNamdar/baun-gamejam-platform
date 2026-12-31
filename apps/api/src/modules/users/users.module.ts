@@ -70,7 +70,7 @@ export class UsersService {
   async setActive(me: AuthUser, id: string, isActive: boolean): Promise<void> {
     if (me.id === id) throw new AppError('FORBIDDEN', { message: 'Kendi hesabınızı pasifleştiremezsiniz.' });
     await this.db.transaction(async (tx) => {
-      found((await tx.update(users).set({ isActive }).where(eq(users.id, id)).returning())[0]);
+      this.auth.assertNotDemoAccount(found((await tx.update(users).set({ isActive }).where(eq(users.id, id)).returning())[0]).email);
       if (!isActive) await tx.update(sessions).set({ revokedAt: new Date() }).where(and(eq(sessions.userId, id), isNull(sessions.revokedAt)));
       await this.audit.record(tx, { action: isActive ? 'user.activated' : 'user.deactivated', entityType: 'user', entityId: id });
     });
