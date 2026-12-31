@@ -130,6 +130,13 @@ const COVERS = {
     p.sky(['#0E2A44', '#1B5A73', '#F6C177'], 0, 66); p.hills('#16384A', 72, 26, 34); p.hills('#0F2835', 82, 16, 16); p.rect('#0A1B24', 0, 80, W, 28); p.rect('#5B5F7A', 0, 90, W, 2); for (let i = 0; i < 24; i++) p.rect('#3A2418', i * 8, 92, 4, 3);
     for (let i = 0; i < 4; i++) { p.rect(i ? '#C4321F' : '#302768', 20 + i * 38, 72, 35, 15); for (let k = 0; k < 4; k++) p.rect('#FFE7B0', 24 + i * 38 + k * 8, 75, 5, 5); p.disc('#16133A', 28 + i * 38, 88, 3); p.disc('#16133A', 46 + i * 38, 88, 3); }
   },
+  kamp: (p) => {
+    p.sky(['#0E1B3D', '#274A7A', '#6E8FC0', '#F2C9A8'], 0, 74); p.stars(46, 40); p.hills('#8FA9CF', 78, 34, 32); p.hills('#D8E4F2', 88, 18, 20); p.rect('#EEF4FA', 0, 84, W, 24);
+    for (let i = 0; i < 12; i++) { const [x, y, size] = [p.rnd(0, W), p.rnd(84, 98), p.rnd(20, 38)]; if (x > 52 && x < 146) continue; p.pine(x, y, size, '#20433F'); for (let k = 2; k < size; k += 5) p.rect('#EEF4FA', x - k / 2.4, y - size + k, k / 2.6, 1); }
+    for (const [x, c, d] of [[62, '#C4321F', '#8E2114'], [122, '#0E7C80', '#0A5558']] as const) for (let i = 0; i < 22; i++) { p.rect(c, x - i * 0.8, 74 + i, i * 1.6, 1); p.rect(d, x - i * 0.22, 74 + i, i * 0.44, 1); }
+    for (let r = 15; r > 0; r -= 3) p.disc('#F2C94C', 92, 90, r, 0.12); p.rect('#5A3A1E', 85, 95, 15, 2); p.rect('#F28F25', 89, 86, 7, 9); p.rect('#F2C94C', 91, 89, 3, 6); p.person(78, 99, '#F2C94C'); p.person(107, 99, '#8F86E8');
+    for (let i = 0; i < 60; i++) p.dot(p.rnd(0, W), p.rnd(0, H), '#FFFFFF', 0.9);
+  },
   bulut: (p) => {
     p.sky(['#3D6CB9', '#7FB0E0', '#D5ECF7']); for (let i = 0; i < 7; i++) { const [x, y] = [p.rnd(0, W), p.rnd(20, 96)]; for (let k = 0; k < 6; k++) p.disc('#FFFFFF', x + k * 6 - 15, y + Math.abs(k - 2.5) * 1.5, Math.round(p.rnd(4, 9)), 0.92); }
     p.rect('#7CC25E', 72, 56, 48, 5); for (let i = 0; i < 14; i++) p.rect('#6A4A30', 74 + i * 1.6, 61 + i, 44 - i * 3.2, 1); p.pine(82, 55, 18, '#3B7A46'); p.person(104, 56, '#C4321F'); p.rect('#F2C94C', 114, 44, 2, 12); p.rect('#C4321F', 116, 44, 8, 5);

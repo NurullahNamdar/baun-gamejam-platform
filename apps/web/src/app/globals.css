@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+/* Kabuk (panel) token'ları. Vitrin, aynı değişkenleri etkinlik temasıyla ezer; bileşenler iki katmanda da çalışır. */
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f3f2fb; --border: #e2e4ee; --border-input: #c6cad9;
+  --text: #16133a; --muted: #5b5f7a; --primary: #302768; --primary-fg: #ffffff; --accent: #31b7bc; --link: #0e7c80;
+  --warn: #f28f25; --progress: #302768; --danger: #a32416; --danger-border: #c4321f; --danger-bg: #fdecea;
+  --good-bg: #ddf3f3; --good-fg: #0b5e61; --care-bg: #fdebd6; --care-fg: #7d4304; --bad-bg: #fdecea; --bad-fg: #9f1d12;
+  --calm-bg: #ecedf3; --calm-fg: #44475f; --corp-bg: #e6e4f5; --corp-fg: #302768;
+  --heading: 'Space Grotesk Variable';
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #0f0d24; --surface: #18163a; --surface-2: #211e4a; --border: #2b2858; --border-input: #4a4684;
+  --text: #ecebfa; --muted: #a7a9c4; --primary: #31b7bc; --primary-fg: #0f0d24; --accent: #31b7bc; --link: #5fd0d4;
+  --progress: #8f86e8; --danger: #ff9d90; --danger-border: #ff7a68; --danger-bg: #3d1a22;
+  --good-bg: #10383f; --good-fg: #8fe3e6; --care-bg: #41290f; --care-fg: #ffc58a; --bad-bg: #431b22; --bad-fg: #ffb3a8;
+  --calm-bg: #2a2852; --calm-fg: #c9cae0; --corp-bg: #332e6e; --corp-fg: #dcd9ff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2); --color-border: var(--border); --color-input: var(--border-input);
+  --color-text: var(--text); --color-muted: var(--muted); --color-primary: var(--primary); --color-primary-fg: var(--primary-fg); --color-accent: var(--accent); --color-link: var(--link);
+  --color-warn: var(--warn); --color-progress: var(--progress); --color-danger: var(--danger); --color-danger-border: var(--danger-border); --color-danger-bg: var(--danger-bg);
+  --font-sans: 'Inter Variable', system-ui, sans-serif; --font-heading: var(--heading), 'Inter Variable', sans-serif;
+  --font-pixel: 'Jersey 15', ui-monospace, monospace; --font-brand: 'Montserrat Variable', sans-serif;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; }
+  h1, h2, h3 { font-family: var(--heading), 'Inter Variable', sans-serif; letter-spacing: -0.015em; line-height: 1.15; text-wrap: balance; }
+  a { color: inherit; }
+  button, summary, [role='button'], label:has(input[type='checkbox'], input[type='radio']) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--accent); color: #0b0a1f; }
+  dialog { margin: auto; color: inherit; }
+  input[type='range'] { accent-color: var(--progress); }
+  input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); }
+}
+
+/* Tek kalınlığı vardır; tarayıcının yapay kalınlaştırması rakamları okunmaz yapar. */
+.font-pixel { font-synthesis: none; letter-spacing: 0.02em; }
+@utility pixelated { image-rendering: pixelated; }
+@utility tabular { font-variant-numeric: tabular-nums; }
+
+/* Etkinlik temasının zemin desenleri */
+.pattern-grid { background-image: linear-gradient(color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px); background-size: 32px 32px; }
+.pattern-dots { background-image: radial-gradient(color-mix(in srgb, var(--accent) 24%, transparent) 1.5px, transparent 1.6px); background-size: 22px 22px; }
+.pattern-scanlines { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 7%, transparent) 0 1px, transparent 1px 5px); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes blink { 50% { opacity: 0.25; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.rise { animation: rise 0.5s both cubic-bezier(0.2, 0.7, 0.2, 1); }
+.blink { animation: blink 1.4s steps(2, start) infinite; }
+.skeleton { border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+@media print { header, nav, aside, footer, button { display: none !important; } }

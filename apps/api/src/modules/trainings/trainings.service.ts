@@ -169,8 +169,8 @@ export class TrainingsService {
   // ── QR yoklama ──────────────────────────────────────────────────────────
   /** Kod kısa ömürlüdür ve HMAC ile imzalıdır; ekran görüntüsü süresi dolunca işe yaramaz (AT-08). */
   signQr(trainingId: string, windowId: string, expiresAt: number): string {
-    const payload = `${trainingId}.${windowId}.${expiresAt}`;
-    return `${payload}.${hmac(this.config.APP_SECRET, `qr:${payload}`)}`;
+    const signature = hmac(this.config.APP_SECRET, `qr:${trainingId}.${windowId}.${expiresAt}`).slice(0, 22); // 132 bit; kısa tutulur ki kod uzaktan da okunsun
+    return `${Buffer.from(windowId.replaceAll('-', ''), 'hex').toString('base64url')}.${expiresAt}.${signature}`;
   }
 
   async openQr(event: EventRow, me: AuthUser, id: string, minutes: number): Promise<void> {
@@ -193,14 +193,15 @@ export class TrainingsService {
   }
 
   async checkIn(event: EventRow, me: AuthUser, token: string) {
-    const [trainingId, windowId, expires, signature] = token.split('.');
-    if (!trainingId || !windowId || !expires || !signature || !safeEqual(signature, hmac(this.config.APP_SECRET, `qr:${trainingId}.${windowId}.${expires}`))) {
-      throw new AppError('QR_EXPIRED', { message: 'QR kod geçersiz.' });
-    }
+    const [encoded = '', expires = '', signature = ''] = token.split('.');
+    const hex = Buffer.from(encoded, 'base64url').toString('hex');
+    const windowId = hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+    const [window] = hex.length === 32 ? await this.db.select().from(qrWindows).where(eq(qrWindows.id, windowId)) : [];
+    if (!window || !safeEqual(token, this.signQr(window.trainingId, windowId, Number(expires))) || !signature) throw new AppError('QR_EXPIRED', { message: 'QR kod geçersiz.' });
     if (Number(expires) < Date.now()) throw new AppError('QR_EXPIRED');
+    const { trainingId } = window;
     const training = await this.training(event, trainingId);
-    const [window] = await this.db.select().from(qrWindows).where(and(eq(qrWindows.id, windowId), eq(qrWindows.trainingId, trainingId), gt(qrWindows.closesAt, new Date())));
-    if (!window) throw new AppError('QR_EXPIRED', { message: 'Yoklama kapandı.' });
+    if (window.closesAt <= new Date()) throw new AppError('QR_EXPIRED', { message: 'Yoklama kapandı.' });
     const late = Date.now() > training.startsAt.getTime() + event.settings.attendance.lateAfterMinutes * 60_000;
     const status: AttendanceStatus = late ? 'LATE' : 'PRESENT';
     await this.db.insert(attendance).values({ trainingId, userId: me.id, status, method: 'QR', checkedInAt: new Date() }); // tekrar okutma unique kısıtına takılır (AT-09)

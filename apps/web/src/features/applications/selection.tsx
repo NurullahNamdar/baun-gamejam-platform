@@ -1,0 +1,46 @@
+'use client';
+import { LABELS } from '@gj/shared';
+import { Mail, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { api } from '@/lib/api';
+import { dateTime, number } from '@/lib/format';
+import { useRefresh } from '@/lib/providers';
+import type { ApplicationStatus, Category } from '@/lib/types';
+import { Badge, Button, ButtonAnchor, Card, Confirm, Dialog, Empty, FormError, Input, PageHead, Select, Stat, Table, Tabs, Textarea, toast, useSubmit } from '@/ui';
+import { useEvent } from '../panel/context';
+import { Load } from '../panel/query';
+import { ApplicationBadge } from '../panel/status';
+
+interface Row { id: string; fullName: string; category: Category; classYear: number; department: string; status: ApplicationStatus; list: 'PRIMARY' | 'WAITLIST' | 'REJECTED'; rank: number; score: number; bonus: number; isManual: boolean; manualReason: string | null }
+interface Overview { rows: Row[]; invitations: { id: string; applicationId: string; status: 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED'; expiresAt: string; mailStatus: string | null }[]; quotas: { category: Category; capacity: number; confirmedCount: number }[]; announced: boolean }
+interface Mail { id: string; toEmail: string; subject: string; status: 'PENDING' | 'SENDING' | 'SENT' | 'FAILED'; attempts: number; lastError: string | null; createdAt: string }
+const LIST = { PRIMARY: 'Asil', WAITLIST: 'Yedek', REJECTED: 'Ret' }, INVITE = { SENT: ['Yanıt bekliyor', 'care'], ACCEPTED: ['Onayladı', 'good'], DECLINED: ['Vazgeçti', 'bad'], EXPIRED: ['Süresi doldu', 'calm'], CANCELLED: ['İptal', 'calm'] } as const, MAIL = { PENDING: ['Kuyrukta', 'care'], SENDING: ['Gönderiliyor', 'care'], SENT: ['Gönderildi', 'good'], FAILED: ['Başarısız', 'bad'] } as const;
+
+function Manual({ row, onClose }: { row: Row; onClose: () => void }) {
+  const event = useEvent(), form = useSubmit(), refresh = useRefresh();
+  const [list, setList] = useState<string>(row.list), [reason, setReason] = useState('');
+  return <Dialog open onClose={onClose} title={`${row.fullName}: elle karar`}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void form.run(() => api(`${event.api}/selection/${row.id}`, { method: 'PUT', body: { list, reason } })).then((ok) => { if (ok) { toast('Karar kaydedildi'); void refresh(`${event.api}/selection`, `${event.api}/applications`); onClose(); } }); }}><p className="text-sm text-muted">Elle verilen karar, liste yeniden oluşturulsa da korunur ve işlem geçmişine yazılır.</p><Select label="Liste" value={list} onChange={(e) => setList(e.target.value)} options={Object.entries(LIST).map(([value, label]) => ({ value, label }))} /><Textarea label="Gerekçe" required minLength={5} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} error={form.fields.reason} /><FormError>{form.error}</FormError><Button type="submit" pending={form.pending}>Kaydet</Button></form></Dialog>;
+}
+
+export function SelectionPage() {
+  const event = useEvent(), refresh = useRefresh(), run = useSubmit();
+  const [tab, setTab] = useState<'PROGRAMMER' | 'DESIGNER' | 'mails'>('PROGRAMMER');
+  const [wait, setWait] = useState({ PROGRAMMER: 6, DESIGNER: 4 });
+  const [manual, setManual] = useState<Row | null>(null);
+  const reload = () => refresh(`${event.api}/selection`, `${event.api}/applications`, `${event.api}/mails`);
+  return (
+    <Load<Overview> path={`${event.api}/selection`} rows={8}>{(d) => (
+      <>
+        <PageHead title="Seçim ve davetler" text={d.announced ? 'Sonuçlar adaylara gönderildi. Boşalan yerler yedek listeden dolar.' : 'Listeyi istediğin kadar yeniden oluşturabilirsin; sonuçları gönderene kadar adaylar görmez.'} actions={<><ButtonAnchor href={`/api/v1${event.api}/selection/export?format=xlsx`}>Excel</ButtonAnchor><ButtonAnchor href={`/api/v1${event.api}/selection/export?format=csv`}>CSV</ButtonAnchor></>} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{d.quotas.map((q) => <Stat key={q.category} label={`${LABELS.category[q.category]} · katılımını onaylayan`} value={`${q.confirmedCount} / ${q.capacity}`} bar={(q.confirmedCount / q.capacity) * 100} />)}<Stat label="Yanıt bekleyen davet" value={d.invitations.filter((i) => i.status === 'SENT').length} /><Stat label="Yedekte bekleyen" value={d.rows.filter((r) => r.status === 'WAITLISTED').length} /></div>
+        {!event.archived && (d.announced ? <Card title="Boş yer varsa"><p className="mb-4 text-sm text-muted">Süresi dolan ya da vazgeçen adayların yerine sıradaki yedek kendiliğinden davet edilir. Gerekirse elle de çağırabilirsin.</p><FormError>{run.error}</FormError><div className="mt-3 flex flex-wrap gap-2.5">{d.quotas.map((q) => <Button key={q.category} variant="secondary" pending={run.pending} onClick={() => void run.run(() => api(`${event.api}/selection/invite-next/${q.category}`, { method: 'POST' })).then((ok) => { if (ok) { toast('Sıradaki yedek davet edildi'); void reload(); } })}>Sıradaki {LABELS.category[q.category].toLocaleLowerCase('tr')}yı davet et</Button>)}</div></Card>
+          : <Card title="Listeyi oluştur"><form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void run.run(() => api(`${event.api}/selection/run`, { body: { waitlist: wait } })).then((ok) => { if (ok) { toast('Asil ve yedek liste oluşturuldu'); void reload(); } }); }}><Input label="Yedek programcı" type="number" min={0} max={200} value={wait.PROGRAMMER} onChange={(e) => setWait({ ...wait, PROGRAMMER: Number(e.target.value) })} /><Input label="Yedek tasarımcı" type="number" min={0} max={200} value={wait.DESIGNER} onChange={(e) => setWait({ ...wait, DESIGNER: Number(e.target.value) })} /><Button type="submit" variant={d.rows.length ? 'secondary' : 'primary'} pending={run.pending}>{d.rows.length ? 'Yeniden oluştur' : 'Asil ve yedek listeyi oluştur'}</Button>
+            {d.rows.length > 0 && <Confirm title="Sonuçlar gönderilsin mi?" action="Sonuçları gönder" done="Davetler gönderim kuyruğuna alındı" text={<><p><strong className="text-text">{d.rows.filter((r) => r.list === 'PRIMARY').length} adaya</strong> kabul daveti, {d.rows.filter((r) => r.list === 'WAITLIST').length} adaya yedek, {d.rows.filter((r) => r.list === 'REJECTED').length} adaya ret bildirimi gidecek.</p><p className="mt-2">Gönderildikten sonra liste yeniden oluşturulamaz ve puanlar değiştirilemez.</p></>} onConfirm={async () => { await api(`${event.api}/selection/announce`, { method: 'POST' }); await reload(); }} trigger={(open) => <Button onClick={open}><Mail className="size-4" aria-hidden />Sonuçları gönder</Button>} />}</form><div className="mt-3"><FormError>{run.error}</FormError></div></Card>)}
+        <Tabs label="Liste" value={tab} onChange={setTab} items={[{ value: 'PROGRAMMER', label: 'Programcılar' }, { value: 'DESIGNER', label: 'Tasarımcılar' }, { value: 'mails', label: 'Gönderilen e-postalar' }]} />
+        {tab === 'mails' ? <Load<Mail[]> path={`${event.api}/mails`} every={10_000}>{(mails) => <Card flush>{mails.length ? <Table label="E-postalar" head={['Alıcı', 'Konu', 'Zaman', 'Durum', '']}>{mails.map((m) => <tr key={m.id}><td>{m.toEmail}</td><td>{m.subject}</td><td>{dateTime(m.createdAt)}</td><td><Badge tone={MAIL[m.status][1]}>{MAIL[m.status][0]}</Badge>{m.lastError && m.status !== 'SENT' && <span className="ml-2 text-xs text-muted">{m.attempts}. deneme · {m.lastError}</span>}</td><td>{m.status === 'FAILED' && !event.archived && <Button size="sm" variant="secondary" onClick={() => void api(`${event.api}/mails/${m.id}/retry`, { method: 'POST' }).then(() => { toast('Yeniden denenecek'); void refresh(`${event.api}/mails`); })}><RefreshCw className="size-3.5" aria-hidden />Tekrar gönder</Button>}</td></tr>)}</Table> : <Empty title="Gönderilmiş e-posta yok" />}</Card>}</Load>
+          : <Card flush>{d.rows.some((r) => r.category === tab) ? <Table label="Seçim listesi" head={['Liste', 'Aday', 'Bölüm ve sınıf', 'Puan', 'Öncelik', 'Durum', 'Davet', '']}>{d.rows.filter((r) => r.category === tab).map((r) => { const invite = d.invitations.find((i) => i.applicationId === r.id); return <tr key={r.id}><td><Badge tone={r.list === 'PRIMARY' ? 'good' : r.list === 'WAITLIST' ? 'care' : 'bad'}>{LIST[r.list]} {r.rank > 0 && r.rank}</Badge></td><td className="font-semibold">{r.fullName}{r.isManual && <span className="block text-xs font-normal text-muted" title={r.manualReason ?? ''}>Elle karar: {r.manualReason}</span>}</td><td>{r.department} · {r.classYear}</td><td className="font-bold tabular">{number(r.score)}</td><td className="tabular">{r.bonus ? `+${number(r.bonus)}` : '–'}</td><td><ApplicationBadge status={r.status} /></td><td>{invite ? <><Badge tone={INVITE[invite.status][1]}>{INVITE[invite.status][0]}</Badge>{invite.status === 'SENT' && <span className="block text-xs text-muted">{dateTime(invite.expiresAt)}</span>}</> : '–'}</td><td>{!d.announced && !event.archived && <Button size="sm" variant="secondary" onClick={() => setManual(r)}>Değiştir</Button>}</td></tr>; })}</Table> : <Empty title="Liste henüz oluşturulmadı">Bütün adaylar puanlandığında asil ve yedek listeyi oluşturabilirsin.</Empty>}</Card>}
+        {manual && <Manual row={manual} onClose={() => setManual(null)} />}
+      </>
+    )}</Load>
+  );
+}

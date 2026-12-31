@@ -1,0 +1,17 @@
+import { rolesHavePermission, type EventPermission, type EventRole } from '@gj/shared';
+import { BadgeCheck, Banknote, BarChart3, BookOpen, CalendarCheck, ClipboardList, FileText, Gamepad2, Gavel, Home, Images, LifeBuoy, ListChecks, Megaphone, Palette, Puzzle, ScrollText, Settings, Sparkles, Trophy, UserCheck, Users, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
+
+export interface NavItem { path: string; label: string; icon: LucideIcon; needs?: EventPermission; group: string }
+const ITEMS: NavItem[] = [
+  { path: '', label: 'Genel bakış', icon: Home, group: '' },
+  { path: '/takimim', label: 'Takımım', icon: Gamepad2, needs: 'team.workspace', group: '' }, { path: '/juri', label: 'Değerlendirmelerim', icon: Gavel, needs: 'jury.evaluate', group: '' }, { path: '/yaratici', label: 'Yaratıcı girdiler', icon: Sparkles, needs: 'creative.self', group: '' },
+  { path: '/basvurular', label: 'Başvurular', icon: ClipboardList, needs: 'application.list', group: 'Seçim' }, { path: '/secim', label: 'Seçim ve davetler', icon: UserCheck, needs: 'selection.manage', group: 'Seçim' },
+  { path: '/egitimler', label: 'Eğitimler', icon: BookOpen, needs: 'training.view', group: 'Kamp' }, { path: '/devamim', label: 'Devam durumum', icon: CalendarCheck, needs: 'attendance.self', group: 'Kamp' }, { path: '/devam', label: 'Devam raporu', icon: CalendarCheck, needs: 'attendance.report', group: 'Kamp' },
+  { path: '/hakedisim', label: 'Hakedişim', icon: Wallet, needs: 'duration.submit', group: 'Kamp' }, { path: '/hakedisler', label: 'Hakedişler', icon: Wallet, needs: 'payout.manage', group: 'Kamp' },
+  { path: '/takimlar', label: 'Takımlar', icon: UsersRound, needs: 'team.manage', group: 'Jam' }, { path: '/oyunlar', label: 'Jam ve oyunlar', icon: Gamepad2, needs: 'game.monitor', group: 'Jam' }, { path: '/destek', label: 'Destek talepleri', icon: LifeBuoy, needs: 'support.handle', group: 'Jam' }, { path: '/sonuclar', label: 'Jüri ve sonuçlar', icon: Trophy, needs: 'jury.monitor', group: 'Jam' },
+  { path: '/medya', label: 'Paylaşımlar', icon: Images, needs: 'media.view', group: 'İletişim' }, { path: '/duyurular', label: 'Duyurular', icon: Megaphone, needs: 'announcement.manage', group: 'İletişim' }, { path: '/belgeler', label: 'Belgeler', icon: BadgeCheck, needs: 'certificate.manage', group: 'İletişim' },
+  { path: '/organizasyon', label: 'Görev ve lojistik', icon: ListChecks, needs: 'org.manage', group: 'Yönetim' }, { path: '/butce', label: 'Bütçe ve sponsorlar', icon: Banknote, needs: 'org.manage', group: 'Yönetim' }, { path: '/raporlar', label: 'Raporlar', icon: BarChart3, needs: 'report.view', group: 'Yönetim' }, { path: '/ekip', label: 'Ekip ve roller', icon: Users, needs: 'membership.manage', group: 'Yönetim' },
+  { path: '/kriterler', label: 'Form ve kriterler', icon: Puzzle, needs: 'application.config', group: 'Ayarlar' }, { path: '/ayarlar', label: 'Etkinlik ayarları', icon: Settings, needs: 'event.manage', group: 'Ayarlar' }, { path: '/tema', label: 'Görsel tema', icon: Palette, needs: 'theme.manage', group: 'Ayarlar' }, { path: '/denetim', label: 'İşlem geçmişi', icon: ScrollText, needs: 'audit.read', group: 'Ayarlar' },
+];
+export const navFor = (roles: readonly EventRole[]) => ITEMS.filter((i) => !i.needs || rolesHavePermission(roles, i.needs));
+export const PERSONAL: NavItem[] = [{ path: '/panel', label: 'Etkinliklerim', icon: Home, group: '' }, { path: '/panel/belgelerim', label: 'Belgelerim', icon: FileText, group: '' }];

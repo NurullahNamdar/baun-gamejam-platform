@@ -96,10 +96,10 @@ Hepsi AA (4.5:1) eşiğini geçer. **Turkuaz `#31B7BC` açık zeminde metin olar
 |---|---|---|---|
 | Başlık | Space Grotesk | 500, 700 | h1 panel 32 px, vitrin 64 px; `letter-spacing: -0.02em` |
 | Metin, form, tablo | Inter | 400, 500, 600, 700 | Gövde 15–16 px, tablo 14 px, etiket 12–13 px |
-| Sayaç ve rozet | Pixelify Sans | 500, 700 | **Yalnızca rakamlar ve ASCII etiketler** (`GAME JAM III`, `03 : 12 : 45`). Türkçe karakter içeren metinde kullanılmaz |
+| Sayaç ve rozet | Jersey 15 | 400 | Rakamlar ve kısa etiketler. Taslaktaki Pixelify Sans'ın 2 ve 5 rakamları 8'e benzediği için uygulamada değiştirildi; Jersey 15 Türkçe karakterleri de destekler |
 | BAÜN kısaltması | Montserrat | 800 | Kurumsal kılavuz gereği |
 
-- Yazı tipleri `next/font/google` ile kendi sunucumuzdan sunulur (harici istek yok, CSP sade kalır).
+- Yazı tipleri Fontsource paketleriyle kendi sunucumuzdan sunulur (harici istek yok, CSP sade kalır).
 - Vitrin temasında yazı tipi değişebilir, ama yalnızca izinli listeden: Space Grotesk, Inter, Pixelify Sans, Silkscreen, Bricolage Grotesque, Outfit. Liste `packages/shared` içindedir ve Türkçe karakter desteği kontrol edilmiştir.
 
 ## 4. Boyut, aralık, köşe
@@ -125,7 +125,7 @@ shadcn/ui (Radix) temel alınır; renkler yukarıdaki token'lara bağlanır.
 | Hata durumu | kullanıcı dostu mesaj + `requestId` + tekrar dene |
 | Onay penceresi | kritik işlemler: kabul/ret, listeyi kesinleştir, sürümü kesinleştir, belge iptali, takım üretimini onayla, ödeme onayı. Geri alınamazsa açıkça yazar |
 | Bildirim (toast) | başarı ve hata; ekran okuyucuya `aria-live` ile duyurulur |
-| Geri sayım | Pixelify rakamlar, birim etiketleri Inter; süre dolunca metne döner |
+| Geri sayım | Jersey 15 rakamlar, birim etiketleri Inter; süre dolunca metne döner |
 
 İkonlar: Lucide (shadcn ile gelir), çizgi stili; emoji kullanılmaz.
 

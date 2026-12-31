@@ -208,14 +208,14 @@ class Seeder {
     return this.db.insert(s.applications).values(rows).returning();
   }
 
-  private async review(event: Event, apps: (typeof s.applications.$inferSelect)[], reviewers: { user: User; share: number }[]): Promise<Map<string, number>> {
+  private async review(event: Event, apps: (typeof s.applications.$inferSelect)[], reviewers: { user: User; share: number }[], strong = new Set<string>()): Promise<Map<string, number>> {
     const criteria = await this.db.select().from(s.reviewCriteria).where(eq(s.reviewCriteria.eventId, event.id));
     const totals = new Map<string, number[]>();
     for (const { user, share } of reviewers) {
       const chosen = apps.slice(0, Math.round(apps.length * share));
       if (!chosen.length) continue;
       const reviews = await this.db.insert(s.applicationReviews).values(chosen.map((a) => ({ applicationId: a.id, reviewerId: user.id, status: 'SUBMITTED' as const, privateNote: this.random.chance(0.4) ? this.random.pick(REVIEW_NOTES) : '', submittedAt: new Date(Math.min(Date.now(), a.submittedAt.getTime() + DAY)) }))).returning();
-      const scores = reviews.flatMap((r) => { const level = this.random.next(4.6, 9.2); return criteria.map((c) => ({ reviewId: r.id, criterionId: c.id, score: Math.max(1, Math.min(10, Math.round(level + this.random.next(-1.8, 1.8)))) })); });
+      const scores = reviews.flatMap((r) => { const level = strong.has(chosen.find((a) => a.id === r.applicationId)!.applicantId) ? 9.4 : this.random.next(4.6, 9.2); return criteria.map((c) => ({ reviewId: r.id, criterionId: c.id, score: Math.max(1, Math.min(10, Math.round(level + this.random.next(-1.8, 1.8)))) })); });
       await this.db.insert(s.reviewScores).values(scores);
       for (const r of reviews) totals.set(r.applicationId, [...(totals.get(r.applicationId) ?? []), scores.filter((x) => x.reviewId === r.id).reduce((n, x) => n + (x.score / 10) * criteria.find((c) => c.id === x.criterionId)!.weight, 0)]);
     }
@@ -430,7 +430,7 @@ class Seeder {
     const mert = { user: this.staff.katilimci, person: this.asPerson(this.staff.katilimci, false) }, elif = { user: this.staff.basvuran, person: this.asPerson(this.staff.basvuran, true) };
     const students = [mert, ...await this.addStudents(45), elif];
     const apps = await this.apply(event, students, { from: dates.application[0], to: dates.application[1], transcripts: 0 });
-    const scores = await this.review(event, apps, [{ user: this.staff.organizator, share: 1 }, { user: this.team.org2!, share: 1 }]);
+    const scores = await this.review(event, apps, [{ user: this.staff.organizator, share: 1 }, { user: this.team.org2!, share: 1 }], new Set([mert.user.id]));
     scores.set(apps.find((a) => a.applicantId === elif.user.id)!.id, 41);
     const { confirmed, rejected } = await this.select(event, apps, scores, { PROGRAMMER: 16, DESIGNER: 8 }, 3, new Set([mert.user.id]));
     await this.trainings(event, [0, 3, 7, 10, 14, 17, 21, 24].map((n) => ({ at: new Date(dates.training[0].getTime() + n * DAY + 5 * HOUR), hours: 3 })), confirmed, { paid: 'ALL', steady: new Set([mert.user.id]) });
@@ -462,11 +462,11 @@ class Seeder {
   /** Eğitim aşaması: bugün açık bir oturum vardır (QR yoklama denenebilir), takımlar henüz üretilmemiştir. */
   private async trainingStage(): Promise<void> {
     const dates: EventDates = { application: [day(-60), day(-46, 23)], training: [day(-24), day(12, 18)], jam: [day(17, 10), day(19, 20)], results: [day(24, 18), day(54, 18)] };
-    const event = await this.event({ slug: 'kis-kampi-2027', name: 'BAÜN Kış Kampı 2027', year: 2027, theme: 'atolye', status: 'PUBLISHED', dates, cover: 'orman', summary: 'Sıfırdan başlayanlar için altı haftalık atölye. Kampın sonunda üç günlük Jam var.', description: 'Kış Kampı, oyun geliştirmeye yeni başlayanlara göre hazırlandı. Her hafta iki oturum yapılıyor, materyaller oturumdan sonra panelde paylaşılıyor.', settings: (x) => ({ ...x, attendance: { ...x.attendance, requiredPercent: 75, warnBelowPercent: 85, lateAfterMinutes: 240 } }) });
+    const event = await this.event({ slug: 'kis-kampi-2027', name: 'BAÜN Kış Kampı 2027', year: 2027, theme: 'atolye', status: 'PUBLISHED', dates, cover: 'kamp', summary: 'Sıfırdan başlayanlar için altı haftalık atölye. Kampın sonunda üç günlük Jam var.', description: 'Kış Kampı, oyun geliştirmeye yeni başlayanlara göre hazırlandı. Her hafta iki oturum yapılıyor, materyaller oturumdan sonra panelde paylaşılıyor.', settings: (x) => ({ ...x, attendance: { ...x.attendance, requiredPercent: 75, warnBelowPercent: 85, lateAfterMinutes: 240 } }) });
     const mert = { user: this.staff.katilimci, person: this.asPerson(this.staff.katilimci, false) };
     const students = [mert, ...await this.addStudents(38)];
     const apps = await this.apply(event, students, { from: dates.application[0], to: dates.application[1], transcripts: 12 });
-    const scores = await this.review(event, apps, [{ user: this.staff.organizator, share: 1 }]);
+    const scores = await this.review(event, apps, [{ user: this.staff.organizator, share: 1 }], new Set([mert.user.id]));
     const { confirmed } = await this.select(event, apps, scores, { PROGRAMMER: 16, DESIGNER: 8 }, 3, new Set([mert.user.id]));
     await this.trainings(event, [
       ...[-24, -21, -17, -14, -10, -7, -3].map((n) => ({ at: day(n, 14), hours: 3 })), { at: day(0, 9), hours: 14.5, title: 'Prototip günü (açık atölye)', text: 'Gün boyu açık stüdyo. Eğitmenler masaları dolaşıyor, her takım adayı bir oynanabilir prototip çıkarıyor. Yoklama QR kodla alınır.', place: 'Tasarım Stüdyosu' }, { at: day(4, 14), hours: 3, title: 'Tarayıcıya çıkarma ve paketleme', text: TRAININGS[7][1] }, { at: day(11, 14), hours: 3, title: 'Jam provası', text: 'Üç saatlik mini Jam: tema açıklanır, takımlar kurulur, oyun teslim edilir.' },
@@ -489,7 +489,7 @@ class Seeder {
     const mert = { user: this.staff.katilimci, person: this.asPerson(this.staff.katilimci, false) };
     const students = [mert, ...await this.addStudents(31)];
     const apps = await this.apply(event, students, { from: dates.application[0], to: dates.application[1], transcripts: 0 });
-    const scores = await this.review(event, apps, [{ user: this.staff.organizator, share: 1 }]);
+    const scores = await this.review(event, apps, [{ user: this.staff.organizator, share: 1 }], new Set([mert.user.id]));
     const { confirmed } = await this.select(event, apps, scores, { PROGRAMMER: 12, DESIGNER: 6 }, 3, new Set([mert.user.id]));
     await this.trainings(event, [-54, -47, -40, -33, -26, -19, -12, -6].map((n) => ({ at: day(n, 14), hours: 2 })), confirmed, { paid: 'SOME', steady: new Set([mert.user.id]) });
     await this.creative(event, confirmed, 1);

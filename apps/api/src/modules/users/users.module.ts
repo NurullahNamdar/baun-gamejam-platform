@@ -79,7 +79,7 @@ export class UsersService {
   async profile(me: AuthUser) {
     const [row] = await this.db.select({
       email: users.email, fullName: users.fullName, phone: users.phone, studentNo: users.studentNo, classYear: users.classYear,
-      githubUsername: users.githubUsername, portfolioUrl: users.portfolioUrl, department: departments.name, faculty: faculties.name,
+      githubUsername: users.githubUsername, portfolioUrl: users.portfolioUrl, departmentId: users.departmentId, department: departments.name, faculty: faculties.name,
     }).from(users).leftJoin(departments, eq(departments.id, users.departmentId)).leftJoin(faculties, eq(faculties.id, departments.facultyId)).where(eq(users.id, me.id));
     return found(row);
   }
