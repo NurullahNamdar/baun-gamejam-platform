@@ -45,14 +45,19 @@ export class ReviewService {
       query.priorRejected ? gt(applications.priorRejections, 0) : undefined, query.unreviewedByMe ? notExists(myReview) : undefined,
       query.q ? or(ilike(applications.fullName, term), ilike(applications.studentNo, term)) : undefined,
     );
-    const score = this.scoreSql();
+    // Etkinliğin bütün puanları bir kez toplanır; satır başına alt sorgu 2.000 başvuruda iki kat yavaştı (docs/olcumler).
+    const totals = this.db.select({ applicationId: applicationReviews.applicationId, total: sql<number>`sum(${reviewScores.score} / ${reviewCriteria.maxScore} * ${reviewCriteria.weight})`.as('total') })
+      .from(applicationReviews).innerJoin(applications, eq(applications.id, applicationReviews.applicationId)).innerJoin(reviewScores, eq(reviewScores.reviewId, applicationReviews.id)).innerJoin(reviewCriteria, eq(reviewCriteria.id, reviewScores.criterionId))
+      .where(and(eq(applications.eventId, event.id), eq(applicationReviews.status, 'SUBMITTED'))).groupBy(applicationReviews.id).as('totals');
+    const scores = this.db.select({ applicationId: totals.applicationId, score: sql<number>`avg(${totals.total})::float`.as('score') }).from(totals).groupBy(totals.applicationId).as('scores');
+    const score = scores.score;
     const order = { score: [sql`${score} desc nulls last`, desc(applications.gpa)], gpa: [desc(applications.gpa)], name: [asc(applications.fullName)], submitted: [desc(applications.submittedAt)] }[query.sort];
     const rows = await this.db.select({
       id: applications.id, fullName: applications.fullName, studentNo: applications.studentNo, category: applications.category, classYear: applications.classYear, gpa: applications.gpa,
       department: departments.name, status: applications.status, priorRejections: applications.priorRejections, submittedAt: applications.submittedAt, score,
       reviewedByMe: sql<boolean>`exists ${myReview}`, list: selectionResults.list, rank: selectionResults.rank, isManual: selectionResults.isManual,
     }).from(applications).innerJoin(departments, eq(departments.id, applications.departmentId)).leftJoin(selectionResults, eq(selectionResults.applicationId, applications.id))
-      .where(where).orderBy(...order, asc(applications.id)).limit(query.pageSize).offset((query.page - 1) * query.pageSize);
+      .leftJoin(scores, eq(scores.applicationId, applications.id)).where(where).orderBy(...order, asc(applications.id)).limit(query.pageSize).offset((query.page - 1) * query.pageSize);
     const [total] = await this.db.select({ n: count() }).from(applications).where(where);
     const base = and(eq(applications.eventId, event.id), ne(applications.status, 'WITHDRAWN'));
     const [all] = await this.db.select({ n: count() }).from(applications).where(base);

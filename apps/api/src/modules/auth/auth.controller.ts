@@ -28,23 +28,23 @@ export class AuthController {
     return { user: user ? await this.auth.describe(user) : null };
   }
 
-  @Post('login') @Public() @Limit(20, 60) @HttpCode(200)
+  @Post('login') @Public() @Limit(60, 60) @HttpCode(200)
   async login(@Body(zod(Login)) body: z.infer<typeof Login>, @Ip() ip: string, @Headers('user-agent') ua: string, @Res({ passthrough: true }) res: Response) {
     return this.start(res, await this.auth.login(body.email, body.password, ip, ua));
   }
 
-  @Post('code') @Public() @Limit(10, 600) @HttpCode(202)
+  @Post('code') @Public() @Limit(60, 600) @HttpCode(202)
   async code(@Body(zod(Email)) body: z.infer<typeof Email>) {
     await this.auth.requestCode(body.email);
     return { ok: true };
   }
 
-  @Post('code/verify') @Public() @Limit(20, 600) @HttpCode(200)
+  @Post('code/verify') @Public() @Limit(120, 600) @HttpCode(200)
   async verify(@Body(zod(Code)) body: z.infer<typeof Code>, @Headers('user-agent') ua: string, @Res({ passthrough: true }) res: Response) {
     return this.start(res, await this.auth.verifyCode(body.email, body.code, body.fullName, ua));
   }
 
-  @Post('forgot') @Public() @Limit(10, 600) @HttpCode(202)
+  @Post('forgot') @Public() @Limit(30, 600) @HttpCode(202)
   async forgot(@Body(zod(Email)) body: z.infer<typeof Email>) {
     await this.auth.requestReset(body.email);
     return { ok: true };

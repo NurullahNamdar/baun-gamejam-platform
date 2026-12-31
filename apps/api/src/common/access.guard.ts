@@ -45,9 +45,12 @@ export class AccessGuard implements CanActivate {
     const access = this.reflector.getAllAndOverride<Access | undefined>(ACCESS, targets) ?? { kind: 'user' };
     const writing = !SAFE_METHODS.has(req.method);
 
-    if (this.config.NODE_ENV !== 'test') this.limiter.check(`all:${req.ip}`, 600, 60);
+    if (this.config.NODE_ENV !== 'test') this.limiter.check(`ip:${req.ip}`, 3000, 60); // kampüs ağında yüzlerce kişi tek IP'den çıkabilir
     req.user = await this.loadUser(req);
-    if (req.user) requestContext.setUser(req.user.id);
+    if (req.user) {
+      requestContext.setUser(req.user.id);
+      if (this.config.NODE_ENV !== 'test') this.limiter.check(`user:${req.user.id}`, 600, 60);
+    }
     const rate = this.reflector.getAllAndOverride<{ max: number; seconds: number } | undefined>(RATE, targets);
     if (rate) this.limiter.check(`${ctx.getClass().name}.${ctx.getHandler().name}:${req.user?.id ?? req.ip}`, rate.max, rate.seconds);
 
