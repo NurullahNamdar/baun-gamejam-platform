@@ -39,8 +39,8 @@ export class ReviewService {
     const years = event.settings.selection.priorityClassYears;
     const where = and(
       eq(applications.eventId, event.id), query.status ? eq(applications.status, query.status) : ne(applications.status, 'WITHDRAWN'),
-      query.category && eq(applications.category, query.category), query.classYear && eq(applications.classYear, query.classYear),
-      query.departmentId && eq(applications.departmentId, query.departmentId),
+      query.category ? eq(applications.category, query.category) : undefined, query.classYear ? eq(applications.classYear, query.classYear) : undefined,
+      query.departmentId ? eq(applications.departmentId, query.departmentId) : undefined,
       query.priority && years.length ? inArray(applications.classYear, years) : undefined,
       query.priorRejected ? gt(applications.priorRejections, 0) : undefined, query.unreviewedByMe ? notExists(myReview) : undefined,
       query.q ? or(ilike(applications.fullName, term), ilike(applications.studentNo, term)) : undefined,

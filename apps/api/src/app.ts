@@ -17,6 +17,7 @@ import { FilesService } from './infra/files.service.js';
 import { InfraModule } from './infra/infra.module.js';
 import { POOL } from './infra/tokens.js';
 import { FEATURE_MODULES } from './modules/index.js';
+import { gamesHost } from './modules/jam/game-hosting.js';
 
 @Controller('health')
 class HealthController {
@@ -49,6 +50,7 @@ export async function createApp(config: Config): Promise<NestExpressApplication>
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), { logger: ['error', 'warn'] });
   app.set('trust proxy', 1);
   app.set('query parser', 'simple');
+  app.use(gamesHost(config)); // oyun adresinden gelen istek API'ye hiç ulaşmaz
   app.use((req: AppRequest, res: Response, next: NextFunction) => {
     req.requestId = randomUUID();
     res.setHeader('X-Request-Id', req.requestId);

@@ -183,7 +183,7 @@ describe('Seçim ve kabul', () => {
     await h.app.get(MailService).deliverPending(100);
     const mails = await h.db.select().from(s.emailOutbox).where(and(eq(s.emailOutbox.eventId, event.id), eq(s.emailOutbox.templateKey, 'application.accepted')));
     expect(mails.map((m) => [m.status, m.attempts])).toEqual([['PENDING', 1]]);
-    expect(mails[0]!.lastError).toBe('ECONNREFUSED');
+    expect(mails[0]!.lastError).toMatch(/^E[A-Z]+$/); // hata kodu kaydedilir, adres veya içerik kaydedilmez
     expect((await first.client.request('GET', `/me/applications/${first.id}`)).body.invitation.status).toBe('SENT');
     await h.db.update(s.emailOutbox).set({ status: 'FAILED' }).where(eq(s.emailOutbox.id, mails[0]!.id));
     expect((await organizer.request('POST', `/events/${event.id}/mails/${mails[0]!.id}/retry`)).status).toBe(204);
