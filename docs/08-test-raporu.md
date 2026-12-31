@@ -66,14 +66,14 @@ axe ile WCAG 2.1 A ve AA kuralları ve başlık sırası, 390 px genişlikte yat
 
 Ayrıntı: [API](olcumler/api.md), [sayfalar](olcumler/sayfalar.md).
 
-- 100 eş zamanlı bağlantıda açık sayfa verisi saniyede 2.000'in üzerinde istek, p95 en çok 112 ms.
-- 200 öğrencinin aynı anda transkriptle başvurusu 2,4 saniyede tamamlanır, hata yoktur.
-- 40 takımın aynı anda 2 MB'lık oyun yüklemesi 1,2 saniyede, 300 eş zamanlı oy 1,8 saniyede tamamlanır.
+- 100 eş zamanlı bağlantıda açık sayfa verisi saniyede en az 1.890 istek, p95 en çok 110 ms.
+- 200 öğrencinin aynı anda transkriptle başvurusu 2,1 saniyede tamamlanır, hata yoktur.
+- 40 takımın aynı anda 2 MB'lık oyun yüklemesi 1,1 saniyede, 300 eş zamanlı oy 1,9 saniyede tamamlanır.
 - Orta seviye telefon benzetiminde en büyük içerik en geç 1,2 saniyede görünür; içerik kayması 0'dır.
 
 **Ölçümün gösterdiği iki sorun düzeltildi:**
 
 | Sorun | Önce | Sonra |
 |---|---|---|
-| Aday listesi puanı her satır için ayrı hesaplıyordu (2.000 başvuru, 20 bağlantı) | 45 istek/sn, p95 618 ms | 88 istek/sn, p95 311 ms |
+| Aday listesi puanı her satır için ayrı hesaplıyordu (2.000 başvuru, 20 bağlantı) | 45 istek/sn, p95 618 ms | 88 istek/sn, p95 300 ms |
 | Aynı sayfada kartlar geç gelince içerik kayıyordu | CLS 0,262 | 0 |
