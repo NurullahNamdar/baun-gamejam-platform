@@ -24,6 +24,7 @@ junit*.xml
 infra/data/
 infra/backups/
 uploads/
+.storage/
 *.dump
 *.sql.gz
 
