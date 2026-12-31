@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Etkinlik vitrini — GameJam III</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Pixelify+Sans:wght@500;700&amp;family=Montserrat:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0A1F}
+a{color:#ECEBFA;text-decoration:none}a:hover{color:#FFFFFF;text-decoration:underline}
+</style>
+</helmet>
+<div style="width:100%;min-height:100vh;background:#0B0A1F;color:#ECEBFA;font-family:Inter,system-ui,sans-serif">
+
+<header style="border-bottom:1px solid #22204A">
+<div style="max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+<div style="display:flex;align-items:center;gap:14px">
+<span style="font-family:Montserrat,sans-serif;font-weight:800;font-size:16px;letter-spacing:0.04em;color:#FFFFFF">BAÜN</span>
+<span style="width:1px;height:20px;background:#3A3870"></span>
+<span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:20px;color:{{accent}}">GAME JAM III</span>
+</div>
+<nav aria-label="Etkinlik menüsü" style="display:flex;flex-wrap:wrap;gap:22px;font-size:14px;color:#B9BAD3">
+<a href="#program">Program</a><a href="#kimler">Kimler başvurabilir</a><a href="#arsiv">Geçmiş jam'ler</a><a href="#sss">SSS</a>
+</nav>
+<div style="display:flex;gap:10px">
+<a href="#giris" style="height:44px;display:flex;align-items:center;padding:0 16px;border:1px solid #3A3870;border-radius:10px;font-size:14px;font-weight:600">Giriş yap</a>
+<a href="#basvur" style="height:44px;display:flex;align-items:center;padding:0 18px;border-radius:10px;background:{{accent}};color:#0B0A1F;font-size:14px;font-weight:700">Başvur</a>
+</div>
+</div>
+</header>
+
+<section style="background-image:linear-gradient(rgba(49,183,188,0.08) 1px, transparent 1px),linear-gradient(90deg, rgba(49,183,188,0.08) 1px, transparent 1px);background-size:32px 32px;border-bottom:1px solid #22204A">
+<div style="max-width:1200px;margin:0 auto;padding:72px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
+<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:22px">
+<span style="align-self:flex-start;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;border:1px solid {{accent}};color:{{accent}}">Oyun Geliştirme Kampı + GameJam III · 2026</span>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:64px;line-height:1.02;letter-spacing:-0.025em;color:#FFFFFF">Kampta öğren,<br>Jam'de üret.</h1>
+<p style="margin:0;font-size:18px;line-height:1.55;color:#B9BAD3;max-width:560px">Balıkesir Üniversitesi öğrencilerine açık oyun geliştirme kampı. Hafta sonu eğitimlerinden sonra 2 programcı ve 1 tasarımcıdan oluşan takımlar, açıklanan temaya göre oyun geliştirir. Tarihler: [KAMP TARİHLERİ], [YER].</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<a href="#basvur" style="height:52px;display:flex;align-items:center;gap:10px;padding:0 22px;border-radius:12px;background:{{accent}};color:#0B0A1F;font-size:16px;font-weight:700">Başvuruyu başlat<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+<a href="#program" style="height:52px;display:flex;align-items:center;padding:0 22px;border-radius:12px;border:1px solid #3A3870;font-size:16px;font-weight:600">Programı incele</a>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:28px;padding-top:8px">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:32px;color:#FFFFFF">16</span><span style="font-size:13px;color:#A7A9C4">programcı kontenjanı</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:32px;color:#FFFFFF">8</span><span style="font-size:13px;color:#A7A9C4">tasarımcı kontenjanı</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:32px;color:#FFFFFF">8</span><span style="font-size:13px;color:#A7A9C4">takım · 2+1</span></div>
+</div>
+</div>
+
+<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="background:#14123A;border:2px solid {{accent}};border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:14px;font-weight:600">Başvurular kapanıyor</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:{{accent}}"><span style="width:8px;height:8px;border-radius:99px;background:{{accent}}"></span>Başvuru açık</span></div>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:10px">
+<div style="background:#0B0A1F;border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:36px;line-height:1;color:#FFFFFF">12</span><span style="font-size:12px;color:#A7A9C4">gün</span></div>
+<div style="background:#0B0A1F;border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:36px;line-height:1;color:#FFFFFF">04</span><span style="font-size:12px;color:#A7A9C4">saat</span></div>
+<div style="background:#0B0A1F;border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:36px;line-height:1;color:#FFFFFF">37</span><span style="font-size:12px;color:#A7A9C4">dakika</span></div>
+<div style="background:#0B0A1F;border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:36px;line-height:1;color:{{accent2}}">15</span><span style="font-size:12px;color:#A7A9C4">saniye</span></div>
+</div>
+<span style="font-size:13px;color:#A7A9C4">Son başvuru: [TARİH, SAAT]</span>
+</div>
+<div style="background:#14123A;border:1px dashed #3A3870;border-radius:20px;padding:22px 28px;display:flex;align-items:center;gap:18px">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="{{accent2}}" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:22px;letter-spacing:0.2em;color:{{accent2}}">? ? ? ? ?</span><span style="font-size:13px;color:#B9BAD3">Yarışma teması Jam başlangıcında otomatik açıklanır.</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="program" style="max-width:1200px;margin:0 auto;padding:72px 24px 24px;display:flex;flex-direction:column;gap:28px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:700;color:#FFFFFF">Etkinlik akışı</h2>
+<ol style="margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:16px">
+<li style="flex:1 1 230px;background:#14123A;border:2px solid {{accent}};border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:14px;color:{{accent}}">01 · ŞU AN</span><span style="font-size:18px;font-weight:700;color:#FFFFFF">Başvuru ve seçim</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">Form, transkript, puanlama; asil ve yedek listeler.</span><span style="font-size:13px;color:#A7A9C4">[TARİH ARALIĞI]</span></li>
+<li style="flex:1 1 230px;background:#14123A;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:14px;color:#A7A9C4">02</span><span style="font-size:18px;font-weight:700;color:#FFFFFF">Eğitim kampı</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">Hafta sonu atölyeleri, materyaller, QR ile yoklama.</span><span style="font-size:13px;color:#A7A9C4">[TARİH ARALIĞI]</span></li>
+<li style="flex:1 1 230px;background:#14123A;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:14px;color:#A7A9C4">03</span><span style="font-size:18px;font-weight:700;color:#FFFFFF">Game Jam</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">Tema açıklanır, takımlar geliştirir, sürümlü teslim yapar.</span><span style="font-size:13px;color:#A7A9C4">[TARİH ARALIĞI]</span></li>
+<li style="flex:1 1 230px;background:#14123A;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:14px;color:#A7A9C4">04</span><span style="font-size:18px;font-weight:700;color:#FFFFFF">Demo Day ve sonuçlar</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">Jüri değerlendirmesi, halkın favorisi, ödüller.</span><span style="font-size:13px;color:#A7A9C4">[TARİH]</span></li>
+</ol>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:48px 24px;display:flex;flex-direction:column;gap:24px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:700;color:#FFFFFF">Kampta neler var?</h2>
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<div style="flex:1 1 300px;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:700;color:#FFFFFF">Unity ile oyun geliştirme</span><span style="font-size:14px;color:#A7A9C4">[EĞİTMEN] · [SÜRE]</span></div>
+<div style="flex:1 1 300px;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:700;color:#FFFFFF">Blender ile 3D tasarım</span><span style="font-size:14px;color:#A7A9C4">[EĞİTMEN] · [SÜRE]</span></div>
+<div style="flex:1 1 300px;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:700;color:#FFFFFF">Oyun geliştirmede yapay zekâ</span><span style="font-size:14px;color:#A7A9C4">[EĞİTMEN] · [SÜRE]</span></div>
+<div style="flex:1 1 300px;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:700;color:#FFFFFF">Oyun yayınlama</span><span style="font-size:14px;color:#A7A9C4">[EĞİTMEN] · [SÜRE]</span></div>
+<div style="flex:1 1 300px;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:700;color:#FFFFFF">Dijital reklamcılık</span><span style="font-size:14px;color:#A7A9C4">[EĞİTMEN] · [SÜRE]</span></div>
+<div style="flex:1 1 300px;border:1px solid #2B2858;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:700;color:#FFFFFF">Fon bulma</span><span style="font-size:14px;color:#A7A9C4">[EĞİTMEN] · [SÜRE]</span></div>
+</div>
+</section>
+
+<section id="kimler" style="max-width:1200px;margin:0 auto;padding:24px 24px 48px">
+<div style="background:#14123A;border-radius:20px;padding:32px;display:flex;flex-wrap:wrap;gap:28px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:700;letter-spacing:0.1em;color:{{accent}}">KİMLER BAŞVURABİLİR</span><span style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:#FFFFFF;line-height:1.2">Yalnızca BAÜN öğrencileri</span></div>
+<div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:16px;font-weight:700;color:#FFFFFF">Üniversite e-postası</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">@ogr.balikesir.edu.tr adresine gelen kodla doğrulanır.</span></div>
+<div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:16px;font-weight:700;color:#FFFFFF">Programcı veya tasarımcı</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">Kategori seçilir; kontenjanlar ayrı tutulur.</span></div>
+<div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:16px;font-weight:700;color:#FFFFFF">2. ve 3. sınıflara öncelik</span><span style="font-size:14px;line-height:1.5;color:#B9BAD3">Öncelik kuralları her yıl panelden ayarlanır.</span></div>
+</div>
+</section>
+
+<section id="arsiv" style="max-width:1200px;margin:0 auto;padding:24px 24px 48px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px"><h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:700;color:#FFFFFF">Geçmiş jam'ler</h2><a href="#tum-arsiv" style="font-size:15px;font-weight:600;color:{{accent}}">Tüm arşiv →</a></div>
+<div style="display:flex;flex-wrap:wrap;gap:20px">
+<a href="#arsiv-2025" style="flex:1 1 420px;background:#FFF4E6;color:#3A1E00;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px;text-decoration:none">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:13px;color:#7A4A12">29 Kasım – 14 Aralık 2025 · Teknokent</span><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:#3A1E00;color:#FFF4E6">Arşiv</span></div>
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:40px;line-height:1;color:#C2410C">GameJam II</span>
+<div style="display:flex;flex-wrap:wrap;gap:22px;font-size:14px;color:#5A3410"><span><strong style="font-size:20px;color:#3A1E00">24</strong> katılımcı</span><span><strong style="font-size:20px;color:#3A1E00">8</strong> takım</span><span><strong style="font-size:20px;color:#3A1E00">3</strong> ödül</span></div>
+<span style="font-size:14px;color:#7A4A12">Oyunlar, kazananlar, fotoğraflar ve Demo Day →</span>
+</a>
+<a href="#arsiv-1" style="flex:1 1 420px;background:#1E1450;color:#EDE9FF;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px;text-decoration:none">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:13px;color:#C4BCF2">[TARİHLER] · [YER]</span><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:#EDE9FF;color:#1E1450">Arşiv</span></div>
+<span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:40px;line-height:1;color:#B9A8FF">GameJam I</span>
+<div style="display:flex;flex-wrap:wrap;gap:22px;font-size:14px;color:#C4BCF2"><span><strong style="font-size:20px;color:#FFFFFF">[N]</strong> katılımcı</span><span><strong style="font-size:20px;color:#FFFFFF">[N]</strong> takım</span></div>
+<span style="font-size:14px;color:#C4BCF2">Her arşiv sayfası kendi temasını korur →</span>
+</a>
+</div>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:24px 24px 48px;display:flex;flex-direction:column;gap:18px">
+<span style="font-size:13px;font-weight:700;letter-spacing:0.1em;color:#A7A9C4">DESTEKÇİLER</span>
+<div style="display:flex;flex-wrap:wrap;gap:14px">
+<div style="flex:1 1 200px;height:80px;border:1px dashed #3A3870;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#A7A9C4">[SPONSOR LOGOSU]</div>
+<div style="flex:1 1 200px;height:80px;border:1px dashed #3A3870;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#A7A9C4">[SPONSOR LOGOSU]</div>
+<div style="flex:1 1 200px;height:80px;border:1px dashed #3A3870;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#A7A9C4">[SPONSOR LOGOSU]</div>
+<div style="flex:1 1 200px;height:80px;border:1px dashed #3A3870;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#A7A9C4">[SPONSOR LOGOSU]</div>
+</div>
+</section>
+
+<section id="sss" style="max-width:1200px;margin:0 auto;padding:24px 24px 72px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0 0 8px;font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:700;color:#FFFFFF">Sık sorulanlar</h2>
+<details style="background:#14123A;border-radius:14px;padding:18px 22px"><summary style="font-size:16px;font-weight:600;cursor:pointer">Takımı kendim mi kuruyorum?</summary><p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#B9BAD3">Hayır. Takımlar kurallara uygun ve dengeli biçimde sistem tarafından oluşturulur; organizatör gerekçeli değişiklik yapabilir.</p></details>
+<details style="background:#14123A;border-radius:14px;padding:18px 22px"><summary style="font-size:16px;font-weight:600;cursor:pointer">Başvurumu sonradan güncelleyebilir miyim?</summary><p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#B9BAD3">Evet, başvuru süresi bitene kadar.</p></details>
+<details style="background:#14123A;border-radius:14px;padding:18px 22px"><summary style="font-size:16px;font-weight:600;cursor:pointer">Kampa devam zorunlu mu?</summary><p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#B9BAD3">Evet. Devam koşulunu karşılayan takımlar Jam'e katılır ve belge alır.</p></details>
+</section>
+
+<footer style="border-top:1px solid #22204A">
+<div style="max-width:1200px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;font-size:14px;color:#A7A9C4">
+<span><span style="font-family:Montserrat,sans-serif;font-weight:800;color:#FFFFFF">BAÜN</span> · Balıkesir Teknokent · Bilgisayar Mühendisliği</span>
+<span>İletişim: [E-POSTA]</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#31B7BC","options":["#31B7BC","#F28F25","#EAEA92","#9D93F0"],"section":"Etkinlik teması"},"accent2":{"editor":"color","default":"#F28F25","options":["#F28F25","#31B7BC","#EAEA92","#9D93F0"],"section":"Etkinlik teması"},"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#31B7BC', accent2: this.props.accent2 ?? '#F28F25' };
+}
+}
+</script>
+</body>
+</html>

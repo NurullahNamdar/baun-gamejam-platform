@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Organizatör paneli — aday değerlendirme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Montserrat:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7FB}
+a{color:#0E7C80}a:hover{color:#302768}
+</style>
+</helmet>
+<div style="width:100%;min-height:100vh;background:#F6F7FB;color:#16133A;font-family:Inter,system-ui,sans-serif;display:flex;flex-wrap:wrap">
+
+<aside style="flex:1 1 240px;max-width:100%;box-sizing:border-box;background:#FFFFFF;border-right:1px solid #E2E4EE;padding:20px 14px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px"><span style="font-family:Montserrat,sans-serif;font-weight:800;font-size:16px;color:#302768">BAÜN</span><span style="font-size:13px;color:#5B5F7A">Game Jam Platformu</span></div>
+<button style="height:44px;border:1px solid #E2E4EE;border-radius:10px;background:#F6F7FB;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:600 14px Inter,sans-serif;color:#16133A">GameJam III · 2026<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<nav aria-label="Panel menüsü" style="display:flex;flex-direction:column;gap:2px;font-size:14px">
+<a href="#ozet" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Genel bakış</a>
+<a href="#basvurular" aria-current="page" style="padding:10px 12px;border-radius:8px;background:#E6E4F5;color:#302768;font-weight:700;text-decoration:none">Başvurular</a>
+<a href="#egitimler" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Eğitimler ve yoklama</a>
+<a href="#hakedis" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Eğitmen hakedişleri</a>
+<a href="#takimlar" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Takımlar</a>
+<a href="#jam" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Jam ve teslimler</a>
+<a href="#juri" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Jüri</a>
+<a href="#duyurular" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Duyurular</a>
+<a href="#butce" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Bütçe ve sponsorlar</a>
+<a href="#ayarlar" style="padding:10px 12px;border-radius:8px;color:#44475F;text-decoration:none">Etkinlik ayarları ve tema</a>
+</nav>
+<div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #E2E4EE"><span style="width:36px;height:36px;border-radius:99px;background:#302768;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">NN</span><div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Nurullah N.</span><span style="font-size:12px;color:#5B5F7A">Organizatör</span></div></div>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:28px 32px 40px;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#5B5F7A">GameJam III · Başvurular</span><h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700">Aday değerlendirme</h1></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<button style="height:44px;padding:0 16px;border:1.5px solid #302768;border-radius:10px;background:#FFFFFF;color:#302768;font:600 14px Inter,sans-serif">Excel'e aktar</button>
+<button style="height:44px;padding:0 16px;border:0;border-radius:10px;background:#302768;color:#FFFFFF;font:600 14px Inter,sans-serif">Asil / yedek listeyi oluştur</button>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<div style="flex:1 1 220px;background:#FFFFFF;border:1px solid #E2E4EE;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#5B5F7A">Programcı · asil</span><span style="font-weight:700">14 / 16</span></div><div style="height:8px;border-radius:99px;background:#E2E4EE"><div style="width:87%;height:8px;border-radius:99px;background:#302768"></div></div></div>
+<div style="flex:1 1 220px;background:#FFFFFF;border:1px solid #E2E4EE;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#5B5F7A">Tasarımcı · asil</span><span style="font-weight:700">8 / 8</span></div><div style="height:8px;border-radius:99px;background:#E2E4EE"><div style="width:100%;height:8px;border-radius:99px;background:#0E7C80"></div></div></div>
+<div style="flex:1 1 220px;background:#FFFFFF;border:1px solid #E2E4EE;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#5B5F7A">Puanlamam</span><span style="font-weight:700">38 / 49 aday</span></div><div style="height:8px;border-radius:99px;background:#E2E4EE"><div style="width:78%;height:8px;border-radius:99px;background:#F28F25"></div></div></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<label for="ara" style="position:absolute;width:1px;height:1px;overflow:hidden">Ara</label>
+<input id="ara" placeholder="Ad veya öğrenci numarası ara" style="flex:1 1 260px;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid #D4D7E3;border-radius:10px;background:#FFFFFF;font:14px Inter,sans-serif">
+<button style="height:44px;padding:0 14px;border:1px solid #D4D7E3;border-radius:10px;background:#FFFFFF;font:500 14px Inter,sans-serif;color:#16133A">Kategori: Tümü</button>
+<button style="height:44px;padding:0 14px;border:1px solid #D4D7E3;border-radius:10px;background:#FFFFFF;font:500 14px Inter,sans-serif;color:#16133A">Sınıf: Tümü</button>
+<button aria-pressed="true" style="height:44px;padding:0 14px;border:1.5px solid #302768;border-radius:10px;background:#E6E4F5;font:600 14px Inter,sans-serif;color:#302768">Öncelikli sınıflar</button>
+<button style="height:44px;padding:0 14px;border:1px solid #D4D7E3;border-radius:10px;background:#FFFFFF;font:500 14px Inter,sans-serif;color:#16133A">Önceki yıl reddedilenler</button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<div style="flex:999 1 560px;min-width:0;background:#FFFFFF;border:1px solid #E2E4EE;border-radius:14px;overflow-x:auto">
+<table style="width:100%;min-width:720px;border-collapse:collapse;font-size:14px">
+<thead><tr style="text-align:left;color:#5B5F7A;font-size:12px;letter-spacing:0.04em"><th style="padding:14px 16px;border-bottom:1px solid #E2E4EE;font-weight:600">ADAY</th><th style="padding:14px 12px;border-bottom:1px solid #E2E4EE;font-weight:600">KATEGORİ</th><th style="padding:14px 12px;border-bottom:1px solid #E2E4EE;font-weight:600">BÖLÜM · SINIF</th><th style="padding:14px 12px;border-bottom:1px solid #E2E4EE;font-weight:600;text-align:right">AĞIRLIKLI PUAN</th><th style="padding:14px 12px;border-bottom:1px solid #E2E4EE;font-weight:600">İŞARETLER</th><th style="padding:14px 16px;border-bottom:1px solid #E2E4EE;font-weight:600">DURUM</th></tr></thead>
+<tbody>
+<tr style="background:#F3F2FB"><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><div style="font-weight:600">Elif Aydın</div><div style="font-size:12px;color:#5B5F7A">2023•••••412</div></td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Programcı</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Bilgisayar Müh. · 3</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;text-align:right;font-weight:700">86,4</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Öncelikli sınıf</span></td><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Asil</span></td></tr>
+<tr><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><div style="font-weight:600">Mert Kaya</div><div style="font-size:12px;color:#5B5F7A">2022•••••087</div></td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Programcı</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Yazılım Müh. · 2</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;text-align:right;font-weight:700">81,0</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#FDEBD6;color:#8A4A05">2025'te reddedildi</span></td><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Asil</span></td></tr>
+<tr><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><div style="font-weight:600">Zeynep Demir</div><div style="font-size:12px;color:#5B5F7A">2023•••••530</div></td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Tasarımcı</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Grafik Tasarım · 2</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;text-align:right;font-weight:700">79,2</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Öncelikli sınıf</span></td><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Asil</span></td></tr>
+<tr><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><div style="font-weight:600">Can Yıldız</div><div style="font-size:12px;color:#5B5F7A">2021•••••219</div></td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Programcı</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Elektrik-Elektronik · 4</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;text-align:right;font-weight:700">74,8</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;color:#5B5F7A">—</td><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#FDEBD6;color:#8A4A05">Yedek 1</span></td></tr>
+<tr><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><div style="font-weight:600">Ayşe Koç</div><div style="font-size:12px;color:#5B5F7A">2024•••••655</div></td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Tasarımcı</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5">Resim · 1</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;text-align:right;font-weight:700">68,5</td><td style="padding:14px 12px;border-bottom:1px solid #EEF0F5;color:#5B5F7A">—</td><td style="padding:14px 16px;border-bottom:1px solid #EEF0F5"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#ECEDF3;color:#44475F">Beklemede</span></td></tr>
+<tr><td style="padding:14px 16px"><div style="font-weight:600">Burak Şahin</div><div style="font-size:12px;color:#5B5F7A">2022•••••304</div></td><td style="padding:14px 12px">Programcı</td><td style="padding:14px 12px">Endüstri Müh. · 3</td><td style="padding:14px 12px;text-align:right;color:#5B5F7A">Puanlanmadı</td><td style="padding:14px 12px"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Öncelikli sınıf</span></td><td style="padding:14px 16px"><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:#ECEDF3;color:#44475F">Beklemede</span></td></tr>
+</tbody>
+</table>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid #E2E4EE;font-size:13px;color:#5B5F7A"><span>49 adaydan 1–6 · sunucu tarafında sıralı</span><div style="display:flex;gap:6px"><button aria-label="Önceki sayfa" style="width:44px;height:44px;border:1px solid #D4D7E3;border-radius:8px;background:#FFFFFF;color:#16133A">‹</button><button aria-label="Sonraki sayfa" style="width:44px;height:44px;border:1px solid #D4D7E3;border-radius:8px;background:#FFFFFF;color:#16133A">›</button></div></div>
+</div>
+
+<div style="flex:1 1 320px;min-width:0;background:#FFFFFF;border:1px solid #E2E4EE;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:700">Elif Aydın</span><span style="font-size:13px;color:#5B5F7A">Bilgisayar Müh. · 3. sınıf · GNO 3,21</span></div><a href="#transkript" style="font-size:13px;font-weight:600">Transkripti aç</a></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#5B5F7A">PUANIM · KRİTERLER PANELDEN GELİR</span>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><label for="k1">Transkript · %30</label><span style="font-weight:700">8 / 10</span></div><input id="k1" type="range" min="0" max="10" value="8" style="width:100%;accent-color:#302768"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><label for="k2">GitHub · %25</label><span style="font-weight:700">9 / 10</span></div><input id="k2" type="range" min="0" max="10" value="9" style="width:100%;accent-color:#302768"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><label for="k3">Portfolyo · %25</label><span style="font-weight:700">8 / 10</span></div><input id="k3" type="range" min="0" max="10" value="8" style="width:100%;accent-color:#302768"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><label for="k4">Motivasyon · %20</label><span style="font-weight:700">9 / 10</span></div><input id="k4" type="range" min="0" max="10" value="9" style="width:100%;accent-color:#302768"></div>
+</div>
+<div style="display:flex;gap:10px;align-items:flex-start;background:#FFF6EB;border-radius:10px;padding:12px;font-size:13px;line-height:1.45;color:#6B3A04"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:0 0 auto"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>GitHub şu an yanıt vermiyor; son başarılı çekimden kalan bilgiler gösteriliyor.</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="not" style="font-size:14px;font-weight:600">Özel not <span style="font-weight:400;color:#5B5F7A">(yalnızca organizatörler görür)</span></label><textarea id="not" rows="3" style="box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #D4D7E3;border-radius:10px;font:14px Inter,sans-serif;resize:vertical">Unity deneyimi güçlü; takım liderliğine uygun.</textarea></div>
+<div style="display:flex;gap:10px"><button style="flex:1;height:44px;border:1.5px solid #302768;border-radius:10px;background:#FFFFFF;color:#302768;font:600 14px Inter,sans-serif">Taslak kaydet</button><button style="flex:1;height:44px;border:0;border-radius:10px;background:#302768;color:#FFFFFF;font:600 14px Inter,sans-serif">Puanı onayla</button></div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

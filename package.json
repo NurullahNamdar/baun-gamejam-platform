@@ -1,0 +1,23 @@
+{
+  "name": "baun-gamejam-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "pnpm --filter @gj/shared build && pnpm --filter @gj/api build && pnpm --filter @gj/web build",
+    "dev": "pnpm --filter @gj/shared build && pnpm --parallel --filter @gj/api --filter @gj/web dev",
+    "typecheck": "pnpm --filter @gj/shared build && pnpm -r typecheck",
+    "test": "pnpm --filter @gj/shared build && pnpm --filter @gj/api build && pnpm -r test",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "db:generate": "pnpm --filter @gj/api db:generate",
+    "db:migrate": "pnpm --filter @gj/api db:migrate",
+    "db:seed": "pnpm --filter @gj/api db:seed",
+    "db:reset": "pnpm --filter @gj/api db:reset"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
+  }
+}

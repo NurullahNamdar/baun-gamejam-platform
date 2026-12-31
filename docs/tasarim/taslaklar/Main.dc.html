@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Görsel sistem — iki katman</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Pixelify+Sans:wght@500;700&amp;family=Montserrat:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0E7C80}a:hover{color:#302768}
+</style>
+</helmet>
+<div style="width:1440px;height:1480px;box-sizing:border-box;padding:64px;background:#F6F7FB;font-family:Inter,system-ui,sans-serif;color:#16133A;display:flex;flex-direction:column;gap:32px">
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px;max-width:880px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;letter-spacing:0.04em;color:#302768">BAÜN</span>
+<span style="width:1px;height:18px;background:#C9CCDC"></span>
+<span style="font-size:14px;color:#5B5F7A">Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu</span>
+</div>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:52px;line-height:1.05;letter-spacing:-0.02em">İki katmanlı görsel sistem</h1>
+<p style="margin:0;font-size:18px;line-height:1.5;color:#5B5F7A">Paneller BAÜN kurumsal renkleriyle sade ve okunaklı kalır. Etkinlik vitrini her yıl kendi logosu, rengi ve arka planıyla değişir; arşivlenen etkinliğin teması dondurulur, yeni tema onu etkilemez.</p>
+</div>
+<div style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:18px;color:#302768;border:2px solid #302768;padding:8px 14px;border-radius:8px">v0.1 TASLAK</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:32px">
+
+<div style="background:#FFFFFF;border:1px solid #E2E4EE;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:22px">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:#0E7C80">KATMAN 1 · PLATFORM KABUĞU</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700">Paneller, formlar, tablolar</h2>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#5B5F7A">Organizatör, eğitmen, jüri ve katılımcı panelleri. Yoğun veriyi okunur tutar; açık ve koyu tema aynı token'ları paylaşır.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:12px">
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:64px;border-radius:12px;background:#302768"></div><span style="font-size:12px;font-weight:600">Lacivert</span><span style="font-size:11px;color:#5B5F7A;font-family:ui-monospace,monospace">#302768</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:64px;border-radius:12px;background:#31B7BC"></div><span style="font-size:12px;font-weight:600">Turkuaz</span><span style="font-size:11px;color:#5B5F7A;font-family:ui-monospace,monospace">#31B7BC</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:64px;border-radius:12px;background:#0E7C80"></div><span style="font-size:12px;font-weight:600">Koyu turkuaz</span><span style="font-size:11px;color:#5B5F7A;font-family:ui-monospace,monospace">#0E7C80</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:64px;border-radius:12px;background:#F28F25"></div><span style="font-size:12px;font-weight:600">Turuncu</span><span style="font-size:11px;color:#5B5F7A;font-family:ui-monospace,monospace">#F28F25</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:64px;border-radius:12px;background:#16133A"></div><span style="font-size:12px;font-weight:600">Mürekkep</span><span style="font-size:11px;color:#5B5F7A;font-family:ui-monospace,monospace">#16133A</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:64px;border-radius:12px;background:#F6F7FB;border:1px solid #E2E4EE;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600">Zemin</span><span style="font-size:11px;color:#5B5F7A;font-family:ui-monospace,monospace">#F6F7FB</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:16px">
+<div style="background:#F6F7FB;border:1px solid #E2E4EE;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:11px;font-weight:700;letter-spacing:0.1em;color:#5B5F7A">AÇIK TEMA</span>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>Programcı kontenjanı</span><span style="font-weight:700">14 / 16</span></div>
+<div style="height:8px;border-radius:99px;background:#E2E4EE"><div style="width:87%;height:8px;border-radius:99px;background:#302768"></div></div>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>Tasarımcı kontenjanı</span><span style="font-weight:700">8 / 8</span></div>
+<div style="height:8px;border-radius:99px;background:#E2E4EE"><div style="width:100%;height:8px;border-radius:99px;background:#0E7C80"></div></div>
+<button style="margin-top:6px;height:44px;border:0;border-radius:10px;background:#302768;color:#FFFFFF;font:600 14px Inter,sans-serif">Asil listeyi kesinleştir</button>
+</div>
+<div style="background:#0F0D24;border:1px solid #2B2858;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;color:#ECEBFA">
+<span style="font-size:11px;font-weight:700;letter-spacing:0.1em;color:#A7A9C4">KOYU TEMA</span>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>Programcı kontenjanı</span><span style="font-weight:700">14 / 16</span></div>
+<div style="height:8px;border-radius:99px;background:#2B2858"><div style="width:87%;height:8px;border-radius:99px;background:#8F86E8"></div></div>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>Tasarımcı kontenjanı</span><span style="font-weight:700">8 / 8</span></div>
+<div style="height:8px;border-radius:99px;background:#2B2858"><div style="width:100%;height:8px;border-radius:99px;background:#31B7BC"></div></div>
+<button style="margin-top:6px;height:44px;border:0;border-radius:10px;background:#31B7BC;color:#0F0D24;font:600 14px Inter,sans-serif">Asil listeyi kesinleştir</button>
+</div>
+</div>
+</div>
+
+<div style="background:#0B0A1F;background-image:linear-gradient(rgba(49,183,188,0.07) 1px, transparent 1px),linear-gradient(90deg, rgba(49,183,188,0.07) 1px, transparent 1px);background-size:24px 24px;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:22px;color:#ECEBFA">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:#31B7BC">KATMAN 2 · ETKİNLİK VİTRİNİ</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700">Her etkinliğin kendi teması</h2>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#B9BAD3">Ana sayfa, geri sayım, oyun galerisi, canlı paylaşım duvarı ve arşiv. Organizatör temayı panelden ayarlar, yayından önce ön izler.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Logo</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Kapak</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Arka plan</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Renkler</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Yazı tipi</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Ana sayfa düzeni</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">Sponsorlar</span>
+<span style="font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #3A3870">SSS</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:16px">
+<div style="border:2px solid #31B7BC;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px;background:#100E2C">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#A7A9C4">2026 · yeni etkinlik</span><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#3A2A0C;color:#F7B866">Taslak</span></div>
+<div style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:28px;line-height:1.1;color:#31B7BC">GAME JAM III</div>
+<div style="display:flex;gap:8px"><span style="width:28px;height:28px;border-radius:6px;background:#31B7BC"></span><span style="width:28px;height:28px;border-radius:6px;background:#F28F25"></span><span style="width:28px;height:28px;border-radius:6px;background:#EAEA92"></span><span style="width:28px;height:28px;border-radius:6px;background:#0B0A1F;border:1px solid #3A3870;box-sizing:border-box"></span></div>
+<span style="font-size:13px;color:#B9BAD3">Gece mavisi + neon aksan</span>
+</div>
+<div style="border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px;background:#FFF4E6;color:#3A1E00">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#7A4A12">2025 · GameJam II</span><span style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#3A1E00;color:#FFF4E6"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Arşiv</span></div>
+<div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;line-height:1;color:#C2410C">GameJam II</div>
+<div style="display:flex;gap:8px"><span style="width:28px;height:28px;border-radius:6px;background:#C2410C"></span><span style="width:28px;height:28px;border-radius:6px;background:#F28F25"></span><span style="width:28px;height:28px;border-radius:6px;background:#3A1E00"></span><span style="width:28px;height:28px;border-radius:6px;background:#FFF4E6;border:1px solid #E8C9A0;box-sizing:border-box"></span></div>
+<span style="font-size:13px;color:#7A4A12">Örnek tema · arşivde donduruldu</span>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:24px">
+
+<div style="background:#FFFFFF;border:1px solid #E2E4EE;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:#0E7C80">TİPOGRAFİ</div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B5F7A">Space Grotesk · başlıklar</span><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:30px;line-height:1.15">Tema açıklandı!</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B5F7A">Inter · metin ve formlar</span><span style="font-size:16px;line-height:1.45">Başvurun alındı; sonuç e-postayla bildirilecek.</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B5F7A">Pixelify Sans · sayaç ve rozetler</span><span style="font-family:'Pixelify Sans',monospace;font-weight:700;font-size:30px;line-height:1.15;color:#302768">03 : 12 : 45</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#5B5F7A">Montserrat · BAÜN kısaltması</span><span style="font-family:Montserrat,sans-serif;font-weight:800;font-size:24px;color:#302768">BAÜN</span></div>
+</div>
+
+<div style="background:#FFFFFF;border:1px solid #E2E4EE;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:16px">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:#0E7C80">BUTONLAR VE FORM DURUMLARI</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<button style="height:44px;padding:0 18px;border:0;border-radius:10px;background:#302768;color:#FFFFFF;font:600 14px Inter,sans-serif">Başvur</button>
+<button style="height:44px;padding:0 18px;border:1.5px solid #302768;border-radius:10px;background:#FFFFFF;color:#302768;font:600 14px Inter,sans-serif">Ön izle</button>
+<button style="height:44px;padding:0 18px;border:0;border-radius:10px;background:#FDECEA;color:#9F1D12;font:600 14px Inter,sans-serif">Daveti iptal et</button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<button style="height:44px;padding:0 18px;border:0;border-radius:10px;background:#302768;color:#FFFFFF;font:600 14px Inter,sans-serif;display:flex;align-items:center;gap:8px;opacity:0.85"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>Kaydediliyor…</button>
+<button disabled="disabled" style="height:44px;padding:0 18px;border:0;border-radius:10px;background:#E2E4EE;color:#6B6F88;font:600 14px Inter,sans-serif">Süre doldu</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="ornek-eposta" style="font-size:13px;font-weight:600">Öğrenci e-postası</label>
+<input id="ornek-eposta" value="202112345678@ogr.balikesir.edu.tr" style="height:44px;box-sizing:border-box;padding:0 12px;border:1.5px solid #C4321F;border-radius:10px;font:15px Inter,sans-serif;color:#16133A">
+<span style="font-size:13px;color:#A32416">E-posta, öğrenci numaranla eşleşmiyor.</span>
+</div>
+</div>
+
+<div style="background:#FFFFFF;border:1px solid #E2E4EE;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:#0E7C80">DURUM ROZETLERİ</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B5F7A">Etkinlik</span><div style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#ECEDF3;color:#44475F">Taslak</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Yayında</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#E6E4F5;color:#302768">Arşiv</span></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B5F7A">Başvuru</span><div style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#ECEDF3;color:#44475F">Beklemede</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Asil</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#FDEBD6;color:#8A4A05">Yedek</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#FDECEA;color:#9F1D12">Reddedildi</span></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B5F7A">Hakediş</span><div style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#FDEBD6;color:#8A4A05">Ödeme bekliyor</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#DDF3F3;color:#0B5E61">Onaylandı</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#E6E4F5;color:#302768">Ödendi</span></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B5F7A">Oyun teslimi</span><div style="display:flex;flex-wrap:wrap;gap:6px"><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#ECEDF3;color:#44475F">Sürüm 3</span><span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#302768;color:#FFFFFF">Jüriye kesinleşti</span></div></div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

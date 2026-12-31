@@ -1,0 +1,42 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Ortam değişkenleri (örnek dosya hariç)
+.env
+.env.*
+!.env.example
+
+# Test ve rapor çıktıları
+playwright-report/
+test-results/
+blob-report/
+junit*.xml
+
+# Yerel veri, yüklemeler, yedekler
+infra/data/
+infra/backups/
+uploads/
+*.dump
+*.sql.gz
+
+# Claude Code kişisel ayarları
+.claude/settings.local.json
+CLAUDE.local.md
+
+# İşletim sistemi ve editör
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.log
