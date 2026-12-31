@@ -398,6 +398,7 @@ class Seeder {
     const db = this.db as Database;
     const [audit, notify] = [new AuditService(), new NotifyService()];
     await new CertificatesService(db, this.config, new TrainingsService(db, this.config, undefined as unknown as FilesService, notify, audit), notify, audit).issue(event);
+    await this.db.update(s.certificates).set({ issuedAt: new Date(Date.parse(event.settings.results.publishAt) + DAY) }).where(eq(s.certificates.eventId, event.id));
   }
 
   // ── Etkinlikler ─────────────────────────────────────────────────────────

@@ -27,7 +27,7 @@ export function readableOn(background: string): string {
 
 export const MIN_CONTRAST = 4.5;
 const PAIRS = [
-  ['text', 'bg'], ['text', 'surface'], ['textMuted', 'bg'], ['textMuted', 'surface'], ['accent', 'bg'], ['accentFg', 'accent'],
+  ['text', 'bg'], ['text', 'surface'], ['textMuted', 'bg'], ['textMuted', 'surface'], ['accent', 'bg'], ['accent2', 'bg'], ['accentFg', 'accent'],
 ] as const;
 
 export const ThemeTokens = z.strictObject({

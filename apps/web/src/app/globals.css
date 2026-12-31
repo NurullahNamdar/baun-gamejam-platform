@@ -4,7 +4,7 @@
 :root {
   --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f3f2fb; --border: #e2e4ee; --border-input: #c6cad9;
   --text: #16133a; --muted: #5b5f7a; --primary: #302768; --primary-fg: #ffffff; --accent: #31b7bc; --link: #0e7c80;
-  --warn: #f28f25; --progress: #302768; --danger: #a32416; --danger-border: #c4321f; --danger-bg: #fdecea;
+  --warn: #b85a06; --progress: #302768; --danger: #a32416; --danger-border: #c4321f; --danger-bg: #fdecea;
   --good-bg: #ddf3f3; --good-fg: #0b5e61; --care-bg: #fdebd6; --care-fg: #7d4304; --bad-bg: #fdecea; --bad-fg: #9f1d12;
   --calm-bg: #ecedf3; --calm-fg: #44475f; --corp-bg: #e6e4f5; --corp-fg: #302768;
   --heading: 'Space Grotesk Variable';
@@ -12,7 +12,7 @@
 }
 :root[data-theme='dark'] {
   --bg: #0f0d24; --surface: #18163a; --surface-2: #211e4a; --border: #2b2858; --border-input: #4a4684;
-  --text: #ecebfa; --muted: #a7a9c4; --primary: #31b7bc; --primary-fg: #0f0d24; --accent: #31b7bc; --link: #5fd0d4;
+  --text: #ecebfa; --muted: #a7a9c4; --primary: #31b7bc; --primary-fg: #0f0d24; --accent: #31b7bc; --link: #5fd0d4; --warn: #f28f25;
   --progress: #8f86e8; --danger: #ff9d90; --danger-border: #ff7a68; --danger-bg: #3d1a22;
   --good-bg: #10383f; --good-fg: #8fe3e6; --care-bg: #41290f; --care-fg: #ffc58a; --bad-bg: #431b22; --bad-fg: #ffb3a8;
   --calm-bg: #2a2852; --calm-fg: #c9cae0; --corp-bg: #332e6e; --corp-fg: #dcd9ff;

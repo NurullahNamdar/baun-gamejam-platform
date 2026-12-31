@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { zDate, zEmail, zText } from '../../common/http.js';
 
 export const NewEvent = z.strictObject({
-  name: zText(100, 3), slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Yalnızca küçük harf, rakam ve tire.').max(60),
+  name: zText(100, 3), slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Yalnızca küçük harf, rakam ve tire.').max(60)
+    .refine((v) => !['yonetim', 'profil', 'belgelerim', 'basvurularim'].includes(v), 'Bu adres panelde kullanılıyor, başka bir adres seçin.'),
   year: z.number().int().min(2020).max(2100), copyFromId: z.uuid().optional(),
 });
 export type NewEvent = z.infer<typeof NewEvent>;
