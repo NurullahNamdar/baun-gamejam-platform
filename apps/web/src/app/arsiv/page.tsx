@@ -19,6 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
       <form className="my-8 grid items-end gap-3 sm:grid-cols-[1fr_180px_auto]" role="search">
         <Input label="Etkinlik, oyun veya tema ara" name="ara" type="search" defaultValue={ara} maxLength={80} /><Select label="Yıl" name="yil" defaultValue={yil} placeholder="Bütün yıllar" options={years.map((y) => ({ value: String(y), label: String(y) }))} /><Button type="submit">Ara</Button>
       </form>
+      <h2 className="sr-only">Etkinlikler</h2>
       {items.length ? <ul className="grid gap-5 md:grid-cols-2">{items.map((e) => <li key={e.slug} className="grid"><EventTile event={e} /></li>)}</ul> : <Empty title="Eşleşen etkinlik yok">Aramayı kısaltmayı veya yılı kaldırmayı dene.</Empty>}
     </SiteFrame>
   );
