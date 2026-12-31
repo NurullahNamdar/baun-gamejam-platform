@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as s from '../dist/db/schema/index.js';
 import { MaintenanceService } from '../dist/modules/maintenance/maintenance.module.js';
@@ -109,6 +109,21 @@ describe('Zamanlanmış işler', () => {
     await service.sendReminders();
     expect(await h.db.select().from(s.notifications).where(eq(s.notifications.userId, member.userId))).toHaveLength(1);
     expect((await h.db.select().from(s.emailOutbox)).filter((m) => m.templateKey === 'reminder' && m.dedupeKey?.endsWith(member.userId))).toHaveLength(1);
+  });
+
+  it('devam oranı düşen katılımcı uyarı eşiğinde ve belge eşiğinde birer kez uyarılır', async () => {
+    const event = await h.event('TRAINING');
+    const [absent, present] = [await h.member(event.id, 'PARTICIPANT'), await h.member(event.id, 'PARTICIPANT')];
+    const sessions = await h.db.insert(s.trainings).values([1, 2, 3, 4, 5, 6].map((n) => ({ eventId: event.id, title: `Ders ${n}`, startsAt: new Date(Date.now() - (n + 1) * HOUR), endsAt: new Date(Date.now() - n * HOUR) }))).returning();
+    await h.db.insert(s.attendance).values([...sessions.map((t) => ({ trainingId: t.id, userId: present.userId })), ...sessions.slice(0, 5).map((t) => ({ trainingId: t.id, userId: absent.userId }))].map((r) => ({ ...r, status: 'PRESENT' as const, method: 'MANUAL' as const })));
+    const service = h.app.get(MaintenanceService);
+    const titles = async (userId: string) => (await h.db.select().from(s.notifications).where(eq(s.notifications.userId, userId))).map((n) => n.title).sort();
+    await service.sendReminders(); await service.sendReminders();
+    expect(await titles(absent.userId)).toEqual(['Devam oranınız sınıra yaklaştı']); // 5/6 = %83,3; eşikler %85 ve %80
+    await h.db.update(s.attendance).set({ status: 'ABSENT' }).where(and(eq(s.attendance.userId, absent.userId), eq(s.attendance.trainingId, sessions[0]!.id)));
+    await service.sendReminders(); await service.sendReminders();
+    expect(await titles(absent.userId)).toEqual(['Devam koşulunun altındasınız', 'Devam oranınız sınıra yaklaştı']);
+    expect(await titles(present.userId)).toEqual([]);
   });
 
   it('saklama süresi dolan transkript silinir, başvuru kaydı kalır', async () => {

@@ -1,14 +1,14 @@
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Controller, Get, HttpCode, Inject, Injectable, Module, Post, Query } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AppError } from '../../common/errors.js';
 import { GlobalCan, Limit, Public, zEmail, zod } from '../../common/http.js';
 import { log } from '../../common/logger.js';
 import type { Config } from '../../config.js';
 import type { Database } from '../../db/client.js';
-import { emailOutbox, events, jobs } from '../../db/schema/index.js';
+import { emailOutbox, events, jobs, users } from '../../db/schema/index.js';
 import { resetDemo } from '../../demo/seed.js';
 import { trDate } from '../../infra/export.js';
 import { FilesService } from '../../infra/files.service.js';
@@ -20,6 +20,8 @@ import { SelectionService } from '../applications/selection.service.js';
 import { CommunityModule, CommunityService } from '../community/community.module.js';
 import { JamModule } from '../jam/jam.module.js';
 import { JamService } from '../jam/jam.service.js';
+import { TrainingsModule } from '../trainings/trainings.module.js';
+import { TrainingsService } from '../trainings/trainings.service.js';
 
 const HOUR = 3_600_000;
 interface Reminder extends Record<string, unknown> { userId: string; email: string; fullName: string; entity: string; eventId: string; event: string; title: string; text: string; link: string }
@@ -29,7 +31,7 @@ interface Reminder extends Record<string, unknown> { userId: string; email: stri
 export class MaintenanceService {
   constructor(
     @Inject(DB) private readonly db: Database, @Inject(CONFIG) private readonly config: Config, @Inject(MailService) private readonly mail: MailService, @Inject(FilesService) private readonly files: FilesService,
-    @Inject(NotifyService) private readonly notify: NotifyService, @Inject(SelectionService) private readonly selection: SelectionService, @Inject(JamService) private readonly jam: JamService, @Inject(CommunityService) private readonly community: CommunityService,
+    @Inject(NotifyService) private readonly notify: NotifyService, @Inject(SelectionService) private readonly selection: SelectionService, @Inject(JamService) private readonly jam: JamService, @Inject(CommunityService) private readonly community: CommunityService, @Inject(TrainingsService) private readonly trainings: TrainingsService,
   ) {}
 
   /** Birkaç saniyede bir. */
@@ -68,16 +70,39 @@ export class MaintenanceService {
     };
     let sent = 0;
     for (const [kind, query] of Object.entries(queries)) {
-      for (const r of (await this.db.execute<Reminder>(query)).rows) {
-        const dedupeKey = `reminder:${kind}:${r.entity}`;
-        await this.db.transaction(async (tx) => {
-          await this.notify.users(tx, [r.userId], { title: r.title, body: r.text, link: r.link, dedupeKey });
-          await this.mail.queue(tx, { to: r.email, template: 'reminder', eventId: r.eventId, dedupeKey: `${dedupeKey}:${r.userId}`, vars: { ad: r.fullName, etkinlik: r.event, baslik: r.title, metin: r.text, baglanti: `${this.config.APP_URL}${r.link}` } });
+      for (const r of (await this.db.execute<Reminder>(query)).rows) { await this.remind(kind, r); sent++; }
+    }
+    for (const r of await this.attendanceWarnings()) { await this.remind('attendance', r); sent++; }
+    return sent;
+  }
+
+  /** Aynı anahtarla ikinci kez çağrılırsa ne bildirim ne e-posta yinelenir. */
+  private async remind(kind: string, r: Reminder): Promise<void> {
+    const dedupeKey = `reminder:${kind}:${r.entity}`;
+    await this.db.transaction(async (tx) => {
+      await this.notify.users(tx, [r.userId], { title: r.title, body: r.text, link: r.link, dedupeKey });
+      await this.mail.queue(tx, { to: r.email, template: 'reminder', eventId: r.eventId, dedupeKey: `${dedupeKey}:${r.userId}`, vars: { ad: r.fullName, etkinlik: r.event, baslik: r.title, metin: r.text, baglanti: `${this.config.APP_URL}${r.link}` } });
+    });
+  }
+
+  /** Devam oranı uyarı eşiğinin, sonra da belge eşiğinin altına inen katılımcıya birer kez haber verilir (gereksinim 08). */
+  private async attendanceWarnings(): Promise<Reminder[]> {
+    const active = await this.db.select().from(events).where(and(eq(events.status, 'PUBLISHED'), sql`exists (select 1 from trainings t where t.event_id = ${events}.id and t.status <> 'CANCELLED' and t.ends_at between now() - interval '3 days' and now())`));
+    const list: Reminder[] = [];
+    for (const event of active) {
+      const { requiredPercent, warnBelowPercent } = event.settings.attendance;
+      const low = (await this.trainings.rates(this.db, event)).filter((r) => r.percent !== null && r.percent < Math.max(warnBelowPercent, requiredPercent));
+      const people = low.length ? await this.db.select({ id: users.id, email: users.email }).from(users).where(and(inArray(users.id, low.map((r) => r.userId)), eq(users.isActive, true))) : [];
+      for (const { id, email } of people) {
+        const rate = low.find((r) => r.userId === id)!; const failing = rate.percent! < requiredPercent;
+        list.push({
+          userId: id, email, fullName: rate.fullName, eventId: event.id, event: event.name, entity: `${event.id}:${failing ? 'altinda' : 'yaklasti'}`, link: `/panel/${event.slug}/devamim`,
+          title: failing ? 'Devam koşulunun altındasınız' : 'Devam oranınız sınıra yaklaştı',
+          text: `Devam oranınız %${String(rate.percent).replace('.', ',')}. Katılım belgesi için en az %${String(requiredPercent).replace('.', ',')} gerekiyor.`,
         });
-        sent++;
       }
     }
-    return sent;
+    return list;
   }
 
   // ── Kuyruk ──────────────────────────────────────────────────────────────
@@ -148,5 +173,5 @@ export class DemoController {
   }
 }
 
-@Module({ imports: [ApplicationsModule, JamModule, CommunityModule], controllers: [DemoController], providers: [MaintenanceService], exports: [MaintenanceService] })
+@Module({ imports: [ApplicationsModule, JamModule, CommunityModule, TrainingsModule], controllers: [DemoController], providers: [MaintenanceService], exports: [MaintenanceService] })
 export class MaintenanceModule {}
