@@ -1,988 +1,942 @@
-# 02 · Veri modeli ve ER diyagramları
+<!-- otomatik:başla -->
 
-> Tek kaynak: `packages/db/prisma/schema.prisma` ve migrasyonlar. Bu belge tasarımı ve gerekçeleri anlatır; şema değiştikçe güncellenir.
+Şemada **72 tablo**, 138 yabancı anahtar, 51 tekillik kuralı, 28 CHECK, 1 EXCLUDE kısıtı, 49 ek indeks ve 7 tetikleyici vardır. Sütun türünün sonundaki `?` boş bırakılabildiğini gösterir.
 
-## 1. Genel kurallar
-
-- **Birincil anahtar:** `id uuid` (UUIDv7, zamana göre sıralı). Herkese açık adreslerde ayrıca `slug` kullanılır.
-- **Zaman:** Her tabloda `created_at` ve `updated_at` (`timestamptz`) bulunur. Durum değişen tablolarda ayrıca `*_at` alanları ve kimin yaptığını tutan `*_by` alanları vardır.
-- **Para:** `numeric(12,2)`, para birimi TRY. Hesaplamalar Decimal ile yapılır, float kullanılmaz.
-- **E-posta:** `citext` (büyük/küçük harf duyarsız unique).
-- **Silme:** Kişisel veri dışında fiziksel silme yerine durum alanı kullanılır (`status`, `revoked_at`, `left_at`). Kişisel veri saklama politikası için §6'ya bakın.
-- **Normalizasyon:** 3NF. Bilinçli istisnalar:
-  - `application` başvuru anındaki profil bilgisinin **anlık görüntüsünü** tutar (öğrenci sonradan bölüm değiştirse bile başvuru o anki haliyle kalır).
-  - `payout` tutar ve oran snapshot'ı tutar (tarife değişse de onaylı hakediş korunur).
-  - `team_member.event_id` kısmi unique indeks için kopyalanmıştır (ekleme sırasında tutarlılığı servis doğrular).
-- **Enum'lar** PostgreSQL enum tipi olarak tanımlanır ve `packages/shared` ile aynı adları taşır.
-
-## 2. Alanlar ve ER diyagramları
-
-Diyagramlar okunabilirlik için alanlara bölündü. Alanlar arası ilişkiler her diyagramın altında belirtilir.
-
-### 2.1 Kimlik, roller, denetim
+### 3.1 Kimlik, etkinlik ve altyapı
 
 ```mermaid
 erDiagram
-  USER ||--o| STUDENT_PROFILE : "sahip"
-  USER ||--o{ SESSION : "açar"
-  USER ||--o{ AUTH_TOKEN : "alır"
-  USER ||--o{ EVENT_MEMBERSHIP : "rol alır"
-  EVENT ||--o{ EVENT_MEMBERSHIP : "üyeleri"
-  FACULTY ||--o{ DEPARTMENT : "içerir"
-  DEPARTMENT ||--o{ STUDENT_PROFILE : ""
-  USER ||--o{ AUDIT_LOG : "yapar"
-
-  USER {
+  faculties ||--o{ departments : "faculty_id"
+  departments |o--o{ users : "department_id"
+  users ||--o{ sessions : "user_id"
+  users |o--o{ auth_tokens : "user_id"
+  users |o--o{ files : "owner_id"
+  events ||--o{ event_phases : "event_id"
+  files |o--o{ event_themes : "cover_file_id"
+  users |o--o{ event_themes : "created_by"
+  events ||--o{ event_themes : "event_id"
+  files |o--o{ event_themes : "logo_file_id"
+  events ||--o{ faq_items : "event_id"
+  events ||--o{ memberships : "event_id"
+  users |o--o{ memberships : "granted_by"
+  files |o--o{ memberships : "photo_file_id"
+  users ||--o{ memberships : "user_id"
+  users |o--o{ audit_logs : "actor_id"
+  events |o--o{ audit_logs : "event_id"
+  events |o--o{ email_templates : "event_id"
+  events |o--o{ email_outbox : "event_id"
+  faculties {
     uuid id PK
-    citext email UK
-    string password_hash "argon2id, null olabilir (aktivasyon bekliyor)"
-    string full_name
-    string phone
-    bool is_active
-    bool is_system_admin
-    bool must_change_password
-    timestamptz email_verified_at
-    timestamptz last_login_at
   }
-  STUDENT_PROFILE {
-    uuid user_id PK, FK
-    string student_no UK
+  departments {
+    uuid id PK
+    uuid faculty_id FK
+  }
+  users {
+    uuid id PK
+    text email
+    text student_no
     uuid department_id FK
-    int class_year
-    string github_username
-    string portfolio_url
   }
-  SESSION {
+  sessions {
     uuid id PK
     uuid user_id FK
-    string token_hash UK "SHA-256"
-    timestamptz expires_at
-    timestamptz idle_expires_at
-    timestamptz revoked_at
-    string ip_hash
-    string user_agent
   }
-  AUTH_TOKEN {
+  auth_tokens {
     uuid id PK
-    uuid user_id FK "e-posta doğrulamada null"
-    citext email
-    enum purpose "EMAIL_VERIFY, ACTIVATION, PASSWORD_RESET"
-    string token_hash UK
-    int attempts
-    timestamptz expires_at
-    timestamptz used_at
+    uuid user_id FK
+    text email
   }
-  EVENT_MEMBERSHIP {
+  login_attempts {
+    uuid id PK
+    text email
+  }
+  files {
+    uuid id PK
+    uuid owner_id FK
+  }
+  events {
+    uuid id PK
+    text slug
+    event_status status
+  }
+  event_phases {
+    uuid id PK
+    uuid event_id FK
+  }
+  event_themes {
+    uuid id PK
+    uuid event_id FK
+    theme_status status
+    uuid logo_file_id FK
+    uuid cover_file_id FK
+    uuid created_by FK
+  }
+  faq_items {
+    uuid id PK
+    uuid event_id FK
+  }
+  memberships {
     uuid id PK
     uuid event_id FK
     uuid user_id FK
-    enum role "ORGANIZER, INSTRUCTOR, ASSISTANT, JURY, PARTICIPANT"
+    event_role role
     uuid granted_by FK
-    timestamptz revoked_at
-    bool show_on_site "vitrinde ve arşivde gösterilsin mi"
-    string public_title "ör. Unity eğitmeni"
-    text public_bio
     uuid photo_file_id FK
   }
-  FACULTY {
-    uuid id PK
-    string name UK
-    bool is_active
-  }
-  DEPARTMENT {
-    uuid id PK
-    uuid faculty_id FK
-    string name
-    bool is_active
-  }
-  AUDIT_LOG {
+  audit_logs {
     uuid id PK
     uuid actor_id FK
     uuid event_id FK
-    string action "ör. application.accept"
-    string entity_type
-    uuid entity_id
-    jsonb diff "maskelenmiş önce/sonra"
-    string request_id
-    string ip_hash
-    timestamptz created_at
+  }
+  email_templates {
+    uuid id PK
+    uuid event_id FK
+  }
+  email_outbox {
+    uuid id PK
+    uuid event_id FK
+    outbox_status status
+  }
+  jobs {
+    uuid id PK
+    text kind
+    job_status status
   }
 ```
 
-- `EVENT_MEMBERSHIP`: `UNIQUE (event_id, user_id, role) WHERE revoked_at IS NULL`. Aynı kişi aynı etkinlikte hem eğitmen hem jüri olabilir.
-- "Başvuru sahibi" ayrı bir rol kaydı değildir: o etkinlikte `application` kaydı olan kullanıcıdır. "Ziyaretçi" oturumsuz kullanıcıdır.
+<details><summary>Tablolar (16)</summary>
 
-### 2.2 Etkinlik, aşamalar, tema
+#### faculties
+`id` uuid, `name` text, `is_active` boolean
+
+- Kurallar: `UNIQUE (name)`
+
+#### departments
+`id` uuid, `faculty_id` uuid, `name` text, `is_active` boolean
+
+- Kurallar: `UNIQUE (faculty_id, name)`
+
+#### users
+`id` uuid, `email` text, `password_hash` text?, `full_name` text, `phone` text?, `student_no` text?, `department_id` uuid?, `class_year` integer?, `github_username` text?, `portfolio_url` text?, `is_active` boolean, `is_system_admin` boolean, `must_change_password` boolean, `email_verified_at` timestamptz?, `last_login_at` timestamptz?, `created_at` timestamptz, `updated_at` timestamptz
+
+- Kurallar: `CHECK ((email = lower(email)))` · `UNIQUE (email)` · `UNIQUE (student_no)`
+
+#### sessions
+`id` uuid, `user_id` uuid, `token_hash` text, `csrf_token` text, `user_agent` text?, `created_at` timestamptz, `last_seen_at` timestamptz, `expires_at` timestamptz, `revoked_at` timestamptz?
+
+- Kurallar: `UNIQUE (token_hash)`
+- İndeksler: `(user_id) WHERE (revoked_at IS NULL)`
+
+#### auth_tokens
+`id` uuid, `user_id` uuid?, `email` text, `purpose` token_purpose, `token_hash` text, `attempts` integer, `created_at` timestamptz, `expires_at` timestamptz, `used_at` timestamptz?
+
+- İndeksler: `(email, purpose)` · `(token_hash)`
+
+#### login_attempts
+`id` uuid, `email` text, `ip_hash` text, `success` boolean, `created_at` timestamptz
+
+- İndeksler: `(email, created_at)` · `(ip_hash, created_at)`
+
+#### files
+`id` uuid, `bucket` file_bucket, `object_key` text, `original_name` text, `mime` text, `size_bytes` bigint, `sha256` text, `owner_id` uuid?, `thumb_key` text?, `created_at` timestamptz
+
+- Kurallar: `CHECK ((size_bytes > 0))` · `UNIQUE (object_key)`
+- İndeksler: `(owner_id)`
+
+#### events
+`id` uuid, `slug` text, `name` text, `year` integer, `status` event_status, `summary` text, `description_md` text, `rules_md` text, `location` text, `contact_email` text, `settings` jsonb, `copied_from_id` uuid?, `published_at` timestamptz?, `archived_at` timestamptz?, `created_at` timestamptz, `updated_at` timestamptz
+
+- Kurallar: `CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))` · `UNIQUE (slug)`
+- İndeksler: `(status, year)`
+
+#### event_phases
+`id` uuid, `event_id` uuid, `type` phase_type, `starts_at` timestamptz, `ends_at` timestamptz
+
+- Kurallar: `CHECK ((ends_at > starts_at))` · `UNIQUE (event_id, type)`
+
+#### event_themes
+`id` uuid, `event_id` uuid, `version` integer, `status` theme_status, `tokens` jsonb, `layout` jsonb, `logo_file_id` uuid?, `cover_file_id` uuid?, `created_by` uuid?, `created_at` timestamptz, `published_at` timestamptz?
+
+- Kurallar: `UNIQUE (event_id, version)` · `UNIQUE (event_id) WHERE (status = 'DRAFT'::theme_status)` · `UNIQUE (event_id) WHERE (status = ANY (ARRAY['PUBLISHED'::theme_status, 'FROZEN'::theme_status]))` · `tetikleyici event_themes_immutable`
+
+#### faq_items
+`id` uuid, `event_id` uuid, `question` text, `answer_md` text, `sort_order` integer
+
+- İndeksler: `(event_id, sort_order)`
+
+#### memberships
+`id` uuid, `event_id` uuid, `user_id` uuid, `role` event_role, `granted_by` uuid?, `show_on_site` boolean, `public_title` text?, `public_bio` text?, `photo_file_id` uuid?, `created_at` timestamptz, `revoked_at` timestamptz?
+
+- Kurallar: `UNIQUE (event_id, user_id, role) WHERE (revoked_at IS NULL)`
+- İndeksler: `(user_id) WHERE (revoked_at IS NULL)`
+
+#### audit_logs
+`id` uuid, `actor_id` uuid?, `event_id` uuid?, `action` text, `entity_type` text, `entity_id` text?, `detail` jsonb?, `request_id` text?, `created_at` timestamptz
+
+- Kurallar: `tetikleyici audit_logs_append_only`
+- İndeksler: `(entity_type, entity_id)` · `(event_id, created_at)`
+
+#### email_templates
+`id` uuid, `event_id` uuid?, `key` text, `subject` text, `body` text, `updated_at` timestamptz
+
+- Kurallar: `UNIQUE NULLS NOT DISTINCT (event_id, key)`
+
+#### email_outbox
+`id` uuid, `event_id` uuid?, `to_email` text, `template_key` text, `subject` text, `body` text, `dedupe_key` text?, `related_type` text?, `related_id` uuid?, `status` outbox_status, `attempts` integer, `next_attempt_at` timestamptz, `last_error` text?, `created_at` timestamptz, `sent_at` timestamptz?
+
+- Kurallar: `UNIQUE (dedupe_key)`
+- İndeksler: `(related_type, related_id)` · `(status, next_attempt_at)`
+
+#### jobs
+`id` uuid, `kind` text, `payload` jsonb, `dedupe_key` text?, `status` job_status, `attempts` integer, `run_at` timestamptz, `last_error` text?, `created_at` timestamptz, `finished_at` timestamptz?
+
+- Kurallar: `UNIQUE (dedupe_key)`
+- İndeksler: `(status, run_at)`
+
+</details>
+
+### 3.2 Başvuru, seçim ve davet
 
 ```mermaid
 erDiagram
-  EVENT ||--o{ EVENT_PHASE : "aşamaları"
-  EVENT ||--o{ EVENT_THEME : "tema sürümleri"
-  EVENT ||--o| EVENT_THEME : "yayındaki tema"
-  EVENT ||--o{ FAQ_ITEM : ""
-  EVENT ||--o| EVENT : "kopyalandığı"
-  EVENT_THEME }o--o{ FILE_OBJECT : "logo, kapak, arka plan"
-
-  EVENT {
-    uuid id PK
-    string slug UK "ör. gamejam-2026"
-    string name
-    int year
-    enum status "DRAFT, PUBLISHED, ARCHIVED"
-    text description_md
-    string location
-    string contact_email
-    text rules_md
-    jsonb settings "zod şemalı, bkz. §4"
-    int settings_schema_version
-    uuid published_theme_id FK
-    uuid copied_from_event_id FK
-    timestamptz published_at
-    timestamptz archived_at
-  }
-  EVENT_PHASE {
+  applications ||--o{ application_reviews : "application_id"
+  review_criteria ||--o{ review_scores : "criterion_id"
+  application_reviews ||--o{ review_scores : "review_id"
+  applications ||--o{ selection_results : "application_id"
+  applications ||--o{ invitations : "application_id"
+  form_fields {
     uuid id PK
     uuid event_id FK
-    enum type "APPLICATION, TRAINING, JAM, RESULTS"
-    timestamptz starts_at
-    timestamptz ends_at
-    bool is_public
   }
-  EVENT_THEME {
-    uuid id PK
-    uuid event_id FK
-    int version
-    enum status "DRAFT, PUBLISHED, FROZEN"
-    jsonb tokens "renkler, yazı tipi anahtarları"
-    jsonb layout "ana sayfa bölüm sırası ve görünürlük"
-    uuid logo_file_id FK
-    uuid cover_file_id FK
-    uuid background_file_id FK
-    uuid created_by FK
-  }
-  FAQ_ITEM {
-    uuid id PK
-    uuid event_id FK
-    string question
-    text answer_md
-    int sort_order
-  }
-```
-
-- `EVENT_PHASE`: `UNIQUE (event_id, type)`, `CHECK (ends_at > starts_at)`.
-- `EVENT_THEME`: `UNIQUE (event_id, version)`. `PUBLISHED` ve `FROZEN` sürümler güncellenemez; servis bunu reddeder ve bir DB trigger'ı ikinci kilit olarak çalışır.
-- Aynı yılda birden fazla etkinlik olabilir: `year` alanı unique değildir.
-
-### 2.3 Başvuru, değerlendirme, seçim, kabul
-
-```mermaid
-erDiagram
-  EVENT ||--o{ APPLICATION_FORM_FIELD : "form alanları"
-  EVENT ||--o{ APPLICATION : ""
-  USER ||--o{ APPLICATION : "başvurur"
-  APPLICATION ||--o{ APPLICATION_FIELD_VALUE : ""
-  APPLICATION_FORM_FIELD ||--o{ APPLICATION_FIELD_VALUE : ""
-  EVENT ||--o{ REVIEW_CRITERION : ""
-  APPLICATION ||--o{ APPLICATION_REVIEW : "organizatör puanları"
-  APPLICATION_REVIEW ||--o{ REVIEW_SCORE : ""
-  REVIEW_CRITERION ||--o{ REVIEW_SCORE : ""
-  APPLICATION ||--o| SELECTION_RESULT : ""
-  EVENT ||--o{ QUOTA : "kategori kontenjanları"
-  APPLICATION ||--o{ INVITATION : "davetler"
-  APPLICATION }o--|| FILE_OBJECT : "transkript"
-
-  APPLICATION_FORM_FIELD {
-    uuid id PK
-    uuid event_id FK
-    string key
-    string label
-    enum type "TEXT, TEXTAREA, URL, SELECT, MULTISELECT, NUMBER"
-    bool is_required
-    bool is_system "zorunlu çekirdek alanlar silinemez"
-    jsonb options
-    int sort_order
-    bool is_active
-  }
-  APPLICATION {
+  applications {
     uuid id PK
     uuid event_id FK
     uuid applicant_id FK
-    enum category "PROGRAMMER, DESIGNER"
-    enum status "DRAFT, SUBMITTED, WITHDRAWN, SELECTED, WAITLISTED, REJECTED, CONFIRMED, DECLINED"
-    string full_name "snapshot"
-    string student_no "snapshot"
-    citext email "snapshot, doğrulanmış"
-    string phone "snapshot"
-    uuid faculty_id FK
+    category category
+    application_status status
+    text student_no
+    text email
     uuid department_id FK
-    int class_year
-    numeric gpa "0.00-4.00"
     uuid transcript_file_id FK
-    string github_username
-    string portfolio_url
-    int prior_rejection_count "geçmiş etkinliklerden hesaplanır"
-    timestamptz submitted_at
   }
-  APPLICATION_FIELD_VALUE {
-    uuid application_id PK, FK
-    uuid field_id PK, FK
-    jsonb value
-  }
-  REVIEW_CRITERION {
+  review_criteria {
     uuid id PK
     uuid event_id FK
-    string name
-    numeric weight "toplam 100"
-    int max_score
-    int sort_order
   }
-  APPLICATION_REVIEW {
+  application_reviews {
     uuid id PK
     uuid application_id FK
     uuid reviewer_id FK
-    enum status "DRAFT, SUBMITTED"
-    text private_note "yalnızca organizatörler"
-    timestamptz submitted_at
+    review_status status
   }
-  REVIEW_SCORE {
-    uuid review_id PK, FK
-    uuid criterion_id PK, FK
-    numeric score
+  review_scores {
+    uuid review_id PK
+    uuid criterion_id PK
   }
-  SELECTION_RESULT {
-    uuid application_id PK, FK
-    enum list "PRIMARY, WAITLIST, REJECTED"
-    int rank
-    numeric weighted_score
-    numeric priority_bonus
-    bool is_manual
-    text manual_reason "manuel seçimde zorunlu"
+  selection_results {
+    uuid application_id PK
     uuid decided_by FK
-    timestamptz decided_at
   }
-  QUOTA {
+  quotas {
     uuid id PK
     uuid event_id FK
-    enum category "PROGRAMMER, DESIGNER"
-    int capacity
-    int confirmed_count
+    category category
   }
-  INVITATION {
+  invitations {
     uuid id PK
     uuid application_id FK
-    int wave "1 = asil, 2+ = yedek turları"
-    enum status "SENT, ACCEPTED, DECLINED, EXPIRED, CANCELLED"
-    timestamptz expires_at
-    timestamptz responded_at
+    invitation_status status
+  }
+  github_cache {
+    text username PK
   }
 ```
 
-Kritik kısıtlar:
-- `APPLICATION`: `UNIQUE (event_id, applicant_id)`, `UNIQUE (event_id, student_no)` (AT-01); `CHECK (gpa BETWEEN 0 AND 4)`; `CHECK (class_year BETWEEN 1 AND 7)`.
-- `QUOTA`: `UNIQUE (event_id, category)`, `CHECK (confirmed_count >= 0 AND confirmed_count <= capacity)` (AT-02).
-- `INVITATION`: Kısmi unique `(application_id) WHERE status = 'SENT'`; bir başvurunun aynı anda tek açık daveti olur.
-- `APPLICATION_REVIEW`: `UNIQUE (application_id, reviewer_id)`. Organizatörler birbirinin taslak puanını değiştiremez.
-- **Önceki ret (AT-03):** `prior_rejection_count`, başvuru gönderilirken aynı `student_no` ile geçmiş etkinliklerdeki `REJECTED` başvurulardan hesaplanır. İndeks: `(student_no, status)`.
+<details><summary>Tablolar (9)</summary>
 
-**Öğrenci doğrulama** (OBS varsayılmaz):
-1. E-posta alan adı ayardaki izin listesinde olmalı (`ogr.balikesir.edu.tr`).
-2. E-postanın yerel kısmı öğrenci numarasıyla eşleşmeli (ayardan kapatılabilir).
-3. E-postaya giden 6 haneli kod girilmeli (`AUTH_TOKEN` EMAIL_VERIFY, deneme sınırlı).
-4. Organizatör transkripti inceler.
+#### form_fields
+`id` uuid, `event_id` uuid, `key` text, `label` text, `type` field_type, `is_required` boolean, `options` jsonb, `sort_order` integer, `is_active` boolean
 
-### 2.4 Eğitim, yoklama, ücret ve hakediş
+- Kurallar: `UNIQUE (event_id, key)`
+- Diğer alanlara bağlar: event_id → events
+
+#### applications
+`id` uuid, `event_id` uuid, `applicant_id` uuid, `category` category, `status` application_status, `full_name` text, `student_no` text, `email` text, `phone` text, `department_id` uuid, `class_year` integer, `gpa` numeric(3,2), `transcript_file_id` uuid?, `github_username` text?, `portfolio_url` text?, `answers` jsonb, `prior_rejections` integer, `submitted_at` timestamptz, `updated_at` timestamptz
+
+- Kurallar: `CHECK (((class_year >= 1) AND (class_year <= 7)))` · `CHECK (((gpa >= (0)::numeric) AND (gpa <= (4)::numeric)))` · `UNIQUE (event_id, student_no)` · `UNIQUE (event_id, applicant_id)`
+- İndeksler: `(event_id, status, category)` · `(student_no, status)`
+- Diğer alanlara bağlar: applicant_id → users, department_id → departments, event_id → events, transcript_file_id → files
+
+#### review_criteria
+`id` uuid, `event_id` uuid, `name` text, `weight` numeric(5,2), `max_score` integer, `sort_order` integer
+
+- Kurallar: `CHECK (((weight > (0)::numeric) AND (weight <= (100)::numeric)))` · `UNIQUE (event_id, name)`
+- Diğer alanlara bağlar: event_id → events
+
+#### application_reviews
+`id` uuid, `application_id` uuid, `reviewer_id` uuid, `status` review_status, `private_note` text, `submitted_at` timestamptz?, `updated_at` timestamptz
+
+- Kurallar: `UNIQUE (application_id, reviewer_id)`
+- İndeksler: `(reviewer_id, status)`
+- Diğer alanlara bağlar: reviewer_id → users
+
+#### review_scores
+`review_id` uuid, `criterion_id` uuid, `score` numeric(5,2)
+
+- Kurallar: `CHECK ((score >= (0)::numeric))`
+
+#### selection_results
+`application_id` uuid, `list` selection_list, `rank` integer, `weighted_score` numeric(6,2), `priority_bonus` numeric(5,2), `is_manual` boolean, `manual_reason` text?, `decided_by` uuid?, `decided_at` timestamptz
+
+- Kurallar: `CHECK (((NOT is_manual) OR (length(TRIM(BOTH FROM manual_reason)) > 0)))`
+- Diğer alanlara bağlar: decided_by → users
+
+#### quotas
+`id` uuid, `event_id` uuid, `category` category, `capacity` integer, `confirmed_count` integer
+
+- Kurallar: `CHECK (((confirmed_count >= 0) AND (confirmed_count <= capacity)))` · `UNIQUE (event_id, category)`
+- Diğer alanlara bağlar: event_id → events
+
+#### invitations
+`id` uuid, `application_id` uuid, `status` invitation_status, `sent_at` timestamptz, `expires_at` timestamptz, `responded_at` timestamptz?
+
+- Kurallar: `UNIQUE (application_id) WHERE (status = 'SENT'::invitation_status)`
+- İndeksler: `(status, expires_at)`
+
+#### github_cache
+`username` text, `data` jsonb, `fetched_at` timestamptz
+
+</details>
+
+### 3.3 Eğitim, yoklama ve hakediş
 
 ```mermaid
 erDiagram
-  EVENT ||--o{ TRAINING_SESSION : ""
-  TRAINING_SESSION ||--o{ SESSION_STAFF : "eğitmen/yardımcı"
-  USER ||--o{ SESSION_STAFF : ""
-  TRAINING_SESSION ||--o{ MATERIAL : ""
-  TRAINING_SESSION ||--o{ SESSION_QUESTION : ""
-  SESSION_QUESTION ||--o{ SESSION_ANSWER : ""
-  TRAINING_SESSION ||--o{ SESSION_FEEDBACK : ""
-  TRAINING_SESSION ||--o{ ATTENDANCE : ""
-  USER ||--o{ ATTENDANCE : ""
-  ATTENDANCE ||--o{ ATTENDANCE_CHANGE : "geçmiş"
-  TRAINING_SESSION ||--o{ QR_WINDOW : ""
-  EVENT ||--o{ FEE_TARIFF : ""
-  SESSION_STAFF ||--o| PAYOUT : ""
-  PAYOUT ||--o{ PAYOUT_ADJUSTMENT : "düzeltmeler"
-
-  TRAINING_SESSION {
+  trainings ||--o{ training_staff : "training_id"
+  trainings ||--o{ materials : "training_id"
+  trainings ||--o{ training_questions : "training_id"
+  trainings ||--o{ training_feedback : "training_id"
+  trainings ||--o{ qr_windows : "training_id"
+  trainings ||--o{ attendance : "training_id"
+  attendance ||--o{ attendance_changes : "attendance_id"
+  trainings |o--o{ fee_tariffs : "training_id"
+  training_staff ||--o{ payouts : "staff_id"
+  payouts ||--o{ payout_adjustments : "payout_id"
+  trainings {
     uuid id PK
     uuid event_id FK
-    string title
-    text description_md
-    string location
-    timestamptz starts_at
-    timestamptz ends_at
-    int planned_minutes
-    enum status "SCHEDULED, CHANGED, CANCELLED, COMPLETED"
+    session_status status
   }
-  SESSION_STAFF {
+  training_staff {
     uuid id PK
-    uuid session_id FK
+    uuid training_id FK
     uuid user_id FK
-    enum role "INSTRUCTOR, ASSISTANT"
-    int actual_minutes "eğitmen beyanı"
-    enum duration_status "NOT_SUBMITTED, SUBMITTED, APPROVED"
-    uuid duration_approved_by FK
-    timestamptz duration_approved_at
+    staff_role role
+    uuid approved_by FK
   }
-  MATERIAL {
+  materials {
     uuid id PK
-    uuid session_id FK
+    uuid training_id FK
     uuid uploaded_by FK
-    enum type "NOTE, SLIDE, PDF, SOURCE, VIDEO, LINK"
-    string title
     uuid file_id FK
-    string url
   }
-  SESSION_QUESTION {
+  training_questions {
     uuid id PK
-    uuid session_id FK
+    uuid training_id FK
     uuid asked_by FK
-    text body
-  }
-  SESSION_ANSWER {
-    uuid id PK
-    uuid question_id FK
     uuid answered_by FK
-    text body
   }
-  SESSION_FEEDBACK {
+  training_feedback {
     uuid id PK
-    uuid session_id FK
+    uuid training_id FK
     uuid user_id FK
-    int rating "1-5"
-    text comment
   }
-  ATTENDANCE {
+  qr_windows {
     uuid id PK
-    uuid session_id FK
-    uuid user_id FK
-    enum status "PRESENT, LATE, EXCUSED, ABSENT"
-    enum method "QR, MANUAL"
-    timestamptz checked_in_at
-    uuid recorded_by FK
-    text excuse_note
-  }
-  ATTENDANCE_CHANGE {
-    uuid id PK
-    uuid attendance_id FK
-    enum old_status
-    enum new_status
-    uuid changed_by FK
-    text reason
-    timestamptz changed_at
-  }
-  QR_WINDOW {
-    uuid id PK
-    uuid session_id FK
-    string secret_ref "HMAC anahtar sürümü"
-    int rotate_seconds
-    timestamptz opens_at
-    timestamptz closes_at
+    uuid training_id FK
     uuid opened_by FK
   }
-  FEE_TARIFF {
+  attendance {
+    uuid id PK
+    uuid training_id FK
+    uuid user_id FK
+    attendance_status status
+    uuid recorded_by FK
+  }
+  attendance_changes {
+    uuid id PK
+    uuid attendance_id FK
+    uuid changed_by FK
+  }
+  fee_tariffs {
     uuid id PK
     uuid event_id FK
-    enum role "INSTRUCTOR, ASSISTANT"
-    uuid user_id FK "kişiye özel, null olabilir"
-    uuid session_id FK "eğitime özel, null olabilir"
-    numeric hourly_rate
-    timestamptz valid_from
-    timestamptz valid_to
+    staff_role role
+    uuid user_id FK
+    uuid training_id FK
   }
-  PAYOUT {
+  payouts {
     uuid id PK
-    uuid session_staff_id FK, UK
-    int approved_minutes
-    numeric hourly_rate_snapshot
-    uuid tariff_id_snapshot
-    numeric amount "snapshot"
-    enum status "PENDING_PAYMENT, APPROVED, PAID"
+    uuid staff_id FK
+    integer amount_kurus
+    payout_status status
     uuid approved_by FK
-    timestamptz approved_at
-    date paid_on
-    text payment_note
   }
-  PAYOUT_ADJUSTMENT {
+  payout_adjustments {
     uuid id PK
     uuid payout_id FK
-    int delta_minutes
-    numeric delta_amount
-    text reason "zorunlu"
     uuid created_by FK
-    timestamptz created_at
   }
 ```
 
-- `SESSION_STAFF`: `UNIQUE (session_id, user_id)`.
-- **Ücret akışı:** Eğitmen gerçekleşen süreyi bildirir → organizatör onaylar (`duration_status = APPROVED`) → sistem tarifeyi seçer ve `PAYOUT` kaydını oran ve tutar snapshot'ıyla oluşturur (`PENDING_PAYMENT`) → organizatör ödemeyi onaylar (`APPROVED`) → ödenir (`PAID`, tarih ve açıklamayla).
-- **Tarife seçim sırası:** kişi + eğitim → kişi → eğitim → rol varsayılanı. Sonradan tarife değişirse mevcut `PAYOUT` kayıtları etkilenmez (AT-16).
-- **Düzeltme:** `APPROVED` ve `PAID` kayıtlar doğrudan güncellenmez; her düzeltme gerekçeli bir `PAYOUT_ADJUSTMENT` kaydı ve denetim kaydı oluşturur (AT-17).
-- **Bütçe:** Kişi bazlı toplam süre ve hakediş, etkinlik bazlı toplam maliyet `PAYOUT + PAYOUT_ADJUSTMENT` üzerinden hesaplanır ve bütçeye `source = PAYOUT` olarak yansır.
-- `ATTENDANCE`: `UNIQUE (session_id, user_id)` (AT-09).
-- **QR token:** `{sessionId, windowId, iat, exp}`, HMAC-SHA256 ile imzalı. `exp` en fazla `rotate_seconds` saniye sonrasıdır. Süresi dolan token `QR_EXPIRED` hatası alır (AT-08). Geç kalma, `checked_in_at > starts_at + lateAfterMinutes` ise otomatik `LATE` olarak işaretlenir.
-- **Devam oranı:** (PRESENT + LATE [+ EXCUSED, ayara göre]) / yapılan oturum sayısı. Eşik ve hesap kuralı ayardan gelir.
+<details><summary>Tablolar (11)</summary>
 
-### 2.5 Yaratıcı girdiler, takımlar, Jam, oyunlar
+#### trainings
+`id` uuid, `event_id` uuid, `title` text, `description_md` text, `location` text, `starts_at` timestamptz, `ends_at` timestamptz, `status` session_status, `created_at` timestamptz, `updated_at` timestamptz
+
+- Kurallar: `CHECK ((ends_at > starts_at))`
+- İndeksler: `(event_id, starts_at)`
+- Diğer alanlara bağlar: event_id → events
+
+#### training_staff
+`id` uuid, `training_id` uuid, `user_id` uuid, `role` staff_role, `actual_minutes` integer?, `duration_status` duration_status, `approved_by` uuid?, `approved_at` timestamptz?
+
+- Kurallar: `CHECK (((actual_minutes IS NULL) OR ((actual_minutes >= 1) AND (actual_minutes <= 1440))))` · `UNIQUE (training_id, user_id)`
+- İndeksler: `(user_id)`
+- Diğer alanlara bağlar: approved_by → users, user_id → users
+
+#### materials
+`id` uuid, `training_id` uuid, `uploaded_by` uuid?, `type` material_type, `title` text, `file_id` uuid?, `url` text?, `created_at` timestamptz
+
+- Kurallar: `CHECK (((file_id IS NULL) <> (url IS NULL)))`
+- İndeksler: `(training_id)`
+- Diğer alanlara bağlar: file_id → files, uploaded_by → users
+
+#### training_questions
+`id` uuid, `training_id` uuid, `asked_by` uuid, `body` text, `answer` text?, `answered_by` uuid?, `answered_at` timestamptz?, `created_at` timestamptz
+
+- İndeksler: `(training_id, created_at)`
+- Diğer alanlara bağlar: answered_by → users, asked_by → users
+
+#### training_feedback
+`id` uuid, `training_id` uuid, `user_id` uuid, `rating` integer, `comment` text, `created_at` timestamptz
+
+- Kurallar: `CHECK (((rating >= 1) AND (rating <= 5)))` · `UNIQUE (training_id, user_id)`
+- Diğer alanlara bağlar: user_id → users
+
+#### qr_windows
+`id` uuid, `training_id` uuid, `opened_by` uuid?, `opens_at` timestamptz, `closes_at` timestamptz
+
+- İndeksler: `(training_id, closes_at)`
+- Diğer alanlara bağlar: opened_by → users
+
+#### attendance
+`id` uuid, `training_id` uuid, `user_id` uuid, `status` attendance_status, `method` attendance_method, `checked_in_at` timestamptz?, `recorded_by` uuid?, `note` text, `created_at` timestamptz
+
+- Kurallar: `UNIQUE (training_id, user_id)`
+- İndeksler: `(user_id)`
+- Diğer alanlara bağlar: recorded_by → users, user_id → users
+
+#### attendance_changes
+`id` uuid, `attendance_id` uuid, `old_status` attendance_status?, `new_status` attendance_status, `changed_by` uuid?, `reason` text, `created_at` timestamptz
+
+- İndeksler: `(attendance_id)`
+- Diğer alanlara bağlar: changed_by → users
+
+#### fee_tariffs
+`id` uuid, `event_id` uuid, `role` staff_role, `user_id` uuid?, `training_id` uuid?, `hourly_rate_kurus` integer, `updated_at` timestamptz
+
+- Kurallar: `CHECK ((hourly_rate_kurus >= 0))` · `UNIQUE NULLS NOT DISTINCT (event_id, role, user_id, training_id)`
+- Diğer alanlara bağlar: event_id → events, user_id → users
+
+#### payouts
+`id` uuid, `staff_id` uuid, `approved_minutes` integer, `hourly_rate_kurus` integer, `amount_kurus` integer, `status` payout_status, `approved_by` uuid?, `approved_at` timestamptz?, `paid_on` date?, `payment_note` text, `created_at` timestamptz
+
+- Kurallar: `CHECK (((approved_minutes > 0) AND (amount_kurus >= 0)))` · `UNIQUE (staff_id)` · `tetikleyici payouts_locked`
+- Diğer alanlara bağlar: approved_by → users
+
+#### payout_adjustments
+`id` uuid, `payout_id` uuid, `delta_minutes` integer, `delta_kurus` integer, `reason` text, `created_by` uuid?, `created_at` timestamptz
+
+- Kurallar: `CHECK ((length(TRIM(BOTH FROM reason)) > 0))` · `tetikleyici payout_adjustments_append_only`
+- İndeksler: `(payout_id)`
+- Diğer alanlara bağlar: created_by → users
+
+</details>
+
+### 3.4 Yaratıcı girdi, takım, Jam ve oyun
 
 ```mermaid
 erDiagram
-  EVENT ||--o{ CREATIVE_INPUT_DEF : ""
-  CREATIVE_INPUT_DEF ||--o{ CREATIVE_INPUT : ""
-  USER ||--o{ CREATIVE_INPUT : ""
-  EVENT ||--o{ TEAM : ""
-  TEAM ||--o{ TEAM_MEMBER : ""
-  USER ||--o{ TEAM_MEMBER : ""
-  EVENT ||--o{ TEAM_GENERATION_RUN : ""
-  TEAM ||--o{ TEAM_CHANGE : ""
-  EVENT ||--o| JAM_THEME : ""
-  EVENT ||--o{ JAM_EXTENSION : ""
-  TEAM ||--o{ TEAM_TASK : ""
-  TEAM ||--o{ DEVLOG : ""
-  TEAM ||--o{ SUPPORT_TICKET : ""
-  SUPPORT_TICKET ||--o{ TICKET_MESSAGE : ""
-  TEAM ||--o| GAME : ""
-  GAME ||--o{ GAME_BUILD : "sürümler"
-  GAME ||--o{ GAME_SCREENSHOT : ""
-  GAME ||--o{ GAME_CREDIT : "üyeler ve görevleri"
-
-  CREATIVE_INPUT_DEF {
+  creative_defs ||--o{ creative_inputs : "def_id"
+  teams ||--o{ team_members : "team_id"
+  teams ||--o{ team_changes : "team_id"
+  teams |o--o{ jam_extensions : "team_id"
+  teams ||--o{ team_tasks : "team_id"
+  teams ||--o{ devlogs : "team_id"
+  teams ||--o{ tickets : "team_id"
+  tickets ||--o{ ticket_messages : "ticket_id"
+  teams ||--o{ games : "team_id"
+  games ||--o{ game_builds : "game_id"
+  creative_defs {
     uuid id PK
     uuid event_id FK
-    string key
-    string label
-    enum type "CONCEPT, COLOR, SENTENCE, TEXT"
-    int count "ör. 2 kavram"
-    int sort_order
-    timestamptz deadline
   }
-  CREATIVE_INPUT {
+  creative_inputs {
     uuid id PK
     uuid def_id FK
     uuid user_id FK
-    int idx
-    string value "renk ise #RRGGBB"
   }
-  TEAM {
+  teams {
     uuid id PK
     uuid event_id FK
-    string name
-    string slug
     uuid logo_file_id FK
-    text bio_md
   }
-  TEAM_MEMBER {
+  team_members {
     uuid id PK
     uuid team_id FK
-    uuid event_id FK "kısmi unique için"
+    uuid event_id FK
     uuid user_id FK
-    enum role "PROGRAMMER, DESIGNER"
-    timestamptz joined_at
-    timestamptz left_at
-    text left_reason
+    category role
   }
-  TEAM_GENERATION_RUN {
+  team_runs {
     uuid id PK
     uuid event_id FK
-    bigint seed
-    jsonb rules_snapshot
-    jsonb result
-    enum status "PREVIEW, COMMITTED, DISCARDED"
+    run_status status
     uuid created_by FK
-    timestamptz committed_at
   }
-  TEAM_CHANGE {
+  team_changes {
     uuid id PK
+    uuid event_id FK
     uuid team_id FK
     uuid user_id FK
-    enum action "ADD, REMOVE, MOVE_IN, MOVE_OUT"
-    text reason "manuel değişiklikte zorunlu"
     uuid changed_by FK
   }
-  JAM_THEME {
-    uuid event_id PK, FK
-    string title
-    text description_md
-    timestamptz reveal_at
+  jam_themes {
+    uuid event_id PK
   }
-  JAM_EXTENSION {
+  jam_extensions {
     uuid id PK
     uuid event_id FK
-    uuid team_id FK "null = herkese"
-    timestamptz new_deadline
-    text reason
+    uuid team_id FK
     uuid granted_by FK
   }
-  TEAM_TASK {
+  team_tasks {
     uuid id PK
     uuid team_id FK
-    string title
     uuid assignee_id FK
-    enum status "TODO, DOING, DONE"
+    task_status status
   }
-  DEVLOG {
+  devlogs {
     uuid id PK
     uuid team_id FK
     uuid author_id FK
-    string title
-    text body_md "sanitize edilerek render"
   }
-  SUPPORT_TICKET {
+  tickets {
     uuid id PK
     uuid team_id FK
     uuid opened_by FK
     uuid assignee_id FK
-    string subject
-    enum status "OPEN, IN_PROGRESS, RESOLVED"
+    ticket_status status
   }
-  TICKET_MESSAGE {
+  ticket_messages {
     uuid id PK
     uuid ticket_id FK
     uuid author_id FK
-    text body
   }
-  GAME {
+  games {
     uuid id PK
     uuid event_id FK
-    uuid team_id FK, UK
-    string slug UK
-    string title
-    text description_md
-    string genre
-    string engine
-    string_array technologies
+    uuid team_id FK
+    text slug
     uuid cover_file_id FK
-    string video_url
-    string github_url
-    text how_to_play_md
-    enum publish_status "DRAFT, PENDING_APPROVAL, PUBLISHED"
+    game_status status
     uuid published_by FK
-    timestamptz published_at
   }
-  GAME_BUILD {
-    uuid id PK
-    uuid game_id FK
-    int version_no
-    text notes
-    uuid build_file_id FK "indirilebilir paket"
-    string html5_prefix "games kovasındaki yol"
-    string download_url
-    uuid created_by FK
-    timestamptz created_at "DB zamanı"
-    bool is_final
-    timestamptz finalized_at
-  }
-  GAME_SCREENSHOT {
+  game_builds {
     uuid id PK
     uuid game_id FK
     uuid file_id FK
-    int sort_order
-  }
-  GAME_CREDIT {
-    uuid id PK
-    uuid game_id FK
-    uuid user_id FK
-    string role_text
+    uuid created_by FK
   }
 ```
 
-- `CREATIVE_INPUT`: `UNIQUE (def_id, user_id, idx)`.
-- **Yaratıcı girdi görünürlüğü:** Takım `COMMITTED` olana kadar yalnızca sahibi görür; sonra yalnızca aynı aktif takımın üyeleri görür. Organizatör her zaman görür.
-- `TEAM_MEMBER`: Kısmi unique `(event_id, user_id) WHERE left_at IS NULL`.
-- **Takım üretimi:** Ayardaki dağılım (ör. 2 programcı + 1 tasarımcı, 8 takım) önce fizibilite kontrolünden geçer. Katılımcı sayısı yetmezse `TEAM_RULES_UNSATISFIABLE` döner ve takım üretilmez (AT-10). Sonuç tohumlu rastgele ve dengeli üretilir (ör. puan dağılımı), önce `PREVIEW` olarak gösterilir, onaylanınca tek transaction ile `TEAM` ve `TEAM_MEMBER` kayıtlarına yazılır.
-- **Takım yetkisi** her istekte aktif üyelikten türetilir; ayrılan üye anında erişimini kaybeder (AT-12).
-- `JAM_THEME` **yalnızca** `now() >= reveal_at` ise ya da istek sahibi organizatörse sorgulanır. Diğer durumlarda API alanı hiç döndürmez (AT-11).
-- `GAME_BUILD`: `UNIQUE (game_id, version_no)`; kısmi unique `(game_id) WHERE is_final`. Yeni sürüm yalnızca `now() <= etkin son tarih` iken eklenebilir. Etkin son tarih, ayardaki son tarih ile varsa `JAM_EXTENSION` kayıtlarının en geç olanıdır (AT-13). Kesinleşen sürüm değiştirilemez.
+<details><summary>Tablolar (14)</summary>
 
-### 2.6 Jüri, ödüller, halkın favorisi
+#### creative_defs
+`id` uuid, `event_id` uuid, `label` text, `type` creative_type, `count` integer, `sort_order` integer
+
+- Kurallar: `CHECK (((count >= 1) AND (count <= 10)))`
+- İndeksler: `(event_id)`
+- Diğer alanlara bağlar: event_id → events
+
+#### creative_inputs
+`id` uuid, `def_id` uuid, `user_id` uuid, `idx` integer, `value` text, `updated_at` timestamptz
+
+- Kurallar: `UNIQUE (def_id, user_id, idx)`
+- İndeksler: `(user_id)`
+- Diğer alanlara bağlar: user_id → users
+
+#### teams
+`id` uuid, `event_id` uuid, `name` text, `bio` text, `logo_file_id` uuid?, `github_url` text?, `created_at` timestamptz
+
+- Kurallar: `UNIQUE (event_id, name)`
+- Diğer alanlara bağlar: event_id → events, logo_file_id → files
+
+#### team_members
+`id` uuid, `team_id` uuid, `event_id` uuid, `user_id` uuid, `role` category, `joined_at` timestamptz, `left_at` timestamptz?
+
+- Kurallar: `UNIQUE (event_id, user_id) WHERE (left_at IS NULL)`
+- İndeksler: `(team_id)`
+- Diğer alanlara bağlar: event_id → events, user_id → users
+
+#### team_runs
+`id` uuid, `event_id` uuid, `seed` integer, `result` jsonb, `status` run_status, `created_by` uuid?, `created_at` timestamptz, `committed_at` timestamptz?
+
+- İndeksler: `(event_id, created_at)`
+- Diğer alanlara bağlar: created_by → users, event_id → events
+
+#### team_changes
+`id` uuid, `event_id` uuid, `team_id` uuid, `user_id` uuid, `action` team_change_action, `reason` text, `changed_by` uuid?, `created_at` timestamptz
+
+- Kurallar: `CHECK ((length(TRIM(BOTH FROM reason)) > 0))`
+- İndeksler: `(event_id, created_at)`
+- Diğer alanlara bağlar: changed_by → users, event_id → events, user_id → users
+
+#### jam_themes
+`event_id` uuid, `title` text, `description_md` text, `reveal_at` timestamptz
+
+- Diğer alanlara bağlar: event_id → events
+
+#### jam_extensions
+`id` uuid, `event_id` uuid, `team_id` uuid?, `new_deadline` timestamptz, `reason` text, `granted_by` uuid?, `created_at` timestamptz
+
+- İndeksler: `(event_id)`
+- Diğer alanlara bağlar: event_id → events, granted_by → users
+
+#### team_tasks
+`id` uuid, `team_id` uuid, `title` text, `assignee_id` uuid?, `status` task_status, `created_at` timestamptz
+
+- İndeksler: `(team_id)`
+- Diğer alanlara bağlar: assignee_id → users
+
+#### devlogs
+`id` uuid, `team_id` uuid, `author_id` uuid, `title` text, `body_md` text, `created_at` timestamptz
+
+- İndeksler: `(team_id, created_at)`
+- Diğer alanlara bağlar: author_id → users
+
+#### tickets
+`id` uuid, `team_id` uuid, `opened_by` uuid, `assignee_id` uuid?, `subject` text, `status` ticket_status, `created_at` timestamptz
+
+- İndeksler: `(status)` · `(team_id)`
+- Diğer alanlara bağlar: assignee_id → users, opened_by → users
+
+#### ticket_messages
+`id` uuid, `ticket_id` uuid, `author_id` uuid, `body` text, `created_at` timestamptz
+
+- İndeksler: `(ticket_id, created_at)`
+- Diğer alanlara bağlar: author_id → users
+
+#### games
+`id` uuid, `event_id` uuid, `team_id` uuid, `slug` text, `title` text, `description_md` text, `genre` text, `engine` text, `technologies` text[], `how_to_play` text, `video_url` text?, `github_url` text?, `cover_file_id` uuid?, `screenshot_ids` uuid[], `credits` jsonb, `status` game_status, `published_by` uuid?, `published_at` timestamptz?, `updated_at` timestamptz
+
+- Kurallar: `UNIQUE (slug)` · `UNIQUE (team_id)`
+- İndeksler: `(event_id, status)`
+- Diğer alanlara bağlar: cover_file_id → files, event_id → events, published_by → users
+
+#### game_builds
+`id` uuid, `game_id` uuid, `version_no` integer, `notes` text, `file_id` uuid?, `html5_path` text?, `download_url` text?, `created_by` uuid?, `created_at` timestamptz, `is_final` boolean, `finalized_at` timestamptz?
+
+- Kurallar: `CHECK (((file_id IS NOT NULL) OR (download_url IS NOT NULL)))` · `UNIQUE (game_id, version_no)` · `UNIQUE (game_id) WHERE is_final` · `tetikleyici game_builds_final`
+- Diğer alanlara bağlar: created_by → users, file_id → files
+
+</details>
+
+### 3.5 Jüri, ödül ve oylama
 
 ```mermaid
 erDiagram
-  EVENT ||--o{ JURY_CRITERION : ""
-  EVENT ||--o{ JURY_EVALUATION : ""
-  USER ||--o{ JURY_EVALUATION : "jüri"
-  GAME ||--o{ JURY_EVALUATION : ""
-  JURY_EVALUATION ||--o{ JURY_SCORE : ""
-  JURY_CRITERION ||--o{ JURY_SCORE : ""
-  EVENT ||--o{ AWARD_CATEGORY : ""
-  AWARD_CATEGORY ||--o{ AWARD : ""
-  GAME ||--o{ AWARD : ""
-  GAME ||--o{ PUBLIC_VOTE : ""
-  USER ||--o{ PUBLIC_VOTE : ""
-
-  JURY_CRITERION {
+  jury_criteria ||--o{ jury_scores : "criterion_id"
+  jury_evaluations ||--o{ jury_scores : "evaluation_id"
+  award_categories ||--o{ awards : "category_id"
+  jury_criteria {
     uuid id PK
     uuid event_id FK
-    string name
-    numeric min_score
-    numeric max_score
-    numeric weight
-    int sort_order
   }
-  JURY_EVALUATION {
+  jury_evaluations {
     uuid id PK
     uuid event_id FK
     uuid jury_id FK
     uuid game_id FK
-    uuid build_id FK "kesinleşen sürüm"
-    enum status "DRAFT, SUBMITTED"
-    text feedback_md
-    timestamptz submitted_at
+    review_status status
   }
-  JURY_SCORE {
-    uuid evaluation_id PK, FK
-    uuid criterion_id PK, FK
-    numeric score
+  jury_scores {
+    uuid evaluation_id PK
+    uuid criterion_id PK
   }
-  AWARD_CATEGORY {
+  award_categories {
     uuid id PK
     uuid event_id FK
-    string name
-    enum source "JURY, PUBLIC_VOTE, MANUAL"
-    int places
   }
-  AWARD {
+  awards {
     uuid id PK
     uuid category_id FK
     uuid game_id FK
-    int place
-    numeric final_score
-    text tie_break_note
   }
-  PUBLIC_VOTE {
+  public_votes {
     uuid id PK
     uuid event_id FK
     uuid game_id FK
     uuid voter_id FK
-    string ip_hash
-    timestamptz created_at
   }
 ```
 
-- `JURY_EVALUATION`: `UNIQUE (jury_id, game_id)`. Yalnızca sahibi düzenleyebilir; `SUBMITTED` olduktan sonra değiştirilemez (AT-14).
-- **Kriter kaydı tek transaction'da doğrulanır:** ağırlıklar toplamı 100, `min < max`, değerlendirme başladıktan sonra kriterler kilitli. Hatalı ağırlıklar reddedilir (AT-15). Puanlar `[min, max]` aralığında olmalıdır.
-- **Nihai puan:** Her jürinin ağırlıklı puanının ortalaması. Eşitlik kuralı sırası ayardan gelir (ör. belirli bir kriterde yüksek puan → daha erken kesinleştirme → organizatör kararı). Sonuçlar `results_publish_at` zamanından önce yalnızca organizatöre görünür.
-- `PUBLIC_VOTE`: `UNIQUE (event_id, voter_id)` (kişi başı bir oy; ayar kategori başına oya da çevrilebilir). Ayrıca IP başına hız sınırı ve şüpheli oy işareti var (AT-24).
+<details><summary>Tablolar (6)</summary>
 
-### 2.7 Duyuru, bildirim, medya
+#### jury_criteria
+`id` uuid, `event_id` uuid, `name` text, `min_score` integer, `max_score` integer, `weight` numeric(5,2), `sort_order` integer
+
+- Kurallar: `CHECK (((min_score < max_score) AND (weight > (0)::numeric) AND (weight <= (100)::numeric)))` · `UNIQUE (event_id, name)`
+- Diğer alanlara bağlar: event_id → events
+
+#### jury_evaluations
+`id` uuid, `event_id` uuid, `jury_id` uuid, `game_id` uuid, `status` review_status, `feedback` text, `submitted_at` timestamptz?, `updated_at` timestamptz
+
+- Kurallar: `UNIQUE (jury_id, game_id)` · `tetikleyici jury_evaluations_locked`
+- İndeksler: `(event_id, status)`
+- Diğer alanlara bağlar: event_id → events, game_id → games, jury_id → users
+
+#### jury_scores
+`evaluation_id` uuid, `criterion_id` uuid, `score` numeric(5,2)
+
+- Kurallar: `tetikleyici jury_scores_guard`
+
+#### award_categories
+`id` uuid, `event_id` uuid, `name` text, `source` award_source, `places` integer, `sort_order` integer
+
+- Kurallar: `CHECK (((places >= 1) AND (places <= 10)))` · `UNIQUE (event_id, name)`
+- Diğer alanlara bağlar: event_id → events
+
+#### awards
+`id` uuid, `category_id` uuid, `game_id` uuid, `place` integer, `score` numeric(8,2)?, `note` text
+
+- Kurallar: `UNIQUE (category_id, game_id)` · `UNIQUE (category_id, place)`
+- Diğer alanlara bağlar: game_id → games
+
+#### public_votes
+`id` uuid, `event_id` uuid, `game_id` uuid, `voter_id` uuid, `ip_hash` text, `suspicious` boolean, `created_at` timestamptz
+
+- Kurallar: `UNIQUE (event_id, voter_id)`
+- İndeksler: `(event_id, ip_hash)` · `(game_id)`
+- Diğer alanlara bağlar: event_id → events, game_id → games, voter_id → users
+
+</details>
+
+### 3.6 Duyuru, medya, belge ve organizasyon
 
 ```mermaid
 erDiagram
-  EVENT ||--o{ ANNOUNCEMENT : ""
-  USER ||--o{ NOTIFICATION : ""
-  EVENT ||--o{ EMAIL_TEMPLATE : "etkinliğe özel kopya"
-  EMAIL_OUTBOX }o--o| EMAIL_TEMPLATE : ""
-  EVENT ||--o{ MEDIA_ALBUM : ""
-  MEDIA_ALBUM ||--o{ MEDIA_ITEM : ""
-  USER ||--o{ MEDIA_ITEM : "yükler"
-  MEDIA_ITEM ||--o{ MEDIA_LIKE : ""
-  MEDIA_ITEM ||--o{ MEDIA_COMMENT : ""
-  MEDIA_ITEM ||--o{ MEDIA_TAG : ""
-  USER ||--o{ CONTENT_REPORT : "bildirir"
-
-  ANNOUNCEMENT {
-    uuid id PK
-    uuid event_id FK "null = genel"
-    string title
-    text body_md
-    enum_array target_roles
-    timestamptz publish_at
-    bool send_email
-    uuid created_by FK
-  }
-  NOTIFICATION {
-    uuid id PK
-    uuid user_id FK
-    string type
-    string title
-    string link
-    jsonb data
-    timestamptz read_at
-  }
-  EMAIL_TEMPLATE {
-    uuid id PK
-    uuid event_id FK "null = sistem varsayılanı"
-    string key "ör. application.received"
-    string subject
-    text body_md "izinli değişkenler"
-  }
-  EMAIL_OUTBOX {
-    uuid id PK
-    citext to_email
-    string template_key
-    jsonb payload
-    enum status "PENDING, SENDING, SENT, FAILED"
-    int attempts
-    timestamptz next_attempt_at
-    text last_error "kişisel veri içermez"
-    string related_type
-    uuid related_id
-    timestamptz sent_at
-  }
-  MEDIA_ALBUM {
+  media_albums |o--o{ media_items : "album_id"
+  media_items ||--o{ media_likes : "item_id"
+  media_items ||--o{ media_comments : "item_id"
+  media_items ||--o{ media_tags : "item_id"
+  media_comments |o--o{ content_reports : "comment_id"
+  media_items ||--o{ content_reports : "item_id"
+  equipment ||--o{ equipment_assignments : "equipment_id"
+  announcements {
     uuid id PK
     uuid event_id FK
-    string title
-    enum visibility "PUBLIC, EVENT"
+    uuid created_by FK
   }
-  MEDIA_ITEM {
+  notifications {
+    uuid id PK
+    uuid user_id FK
+  }
+  media_albums {
+    uuid id PK
+    uuid event_id FK
+  }
+  media_items {
     uuid id PK
     uuid event_id FK
     uuid album_id FK
     uuid uploader_id FK
-    enum kind "PHOTO, VIDEO"
+    media_kind kind
     uuid file_id FK
-    uuid thumb_file_id FK
-    text caption
-    enum visibility "PUBLIC, EVENT"
-    enum moderation "VISIBLE, HIDDEN, REMOVED"
-    bool on_live_wall
   }
-  MEDIA_LIKE {
-    uuid item_id PK, FK
-    uuid user_id PK, FK
+  media_likes {
+    uuid item_id PK
+    uuid user_id PK
   }
-  MEDIA_COMMENT {
+  media_comments {
     uuid id PK
     uuid item_id FK
     uuid author_id FK
-    text body
-    enum moderation "VISIBLE, HIDDEN, REMOVED"
   }
-  MEDIA_TAG {
+  media_tags {
     uuid id PK
     uuid item_id FK
     uuid user_id FK
     uuid team_id FK
   }
-  CONTENT_REPORT {
+  content_reports {
     uuid id PK
-    enum target_type "MEDIA_ITEM, MEDIA_COMMENT, DEVLOG"
-    uuid target_id
+    uuid item_id FK
+    uuid comment_id FK
     uuid reporter_id FK
-    text reason
-    enum status "OPEN, ACTIONED, DISMISSED"
+    report_status status
     uuid resolved_by FK
   }
-```
-
-- Hatırlatmalar (`reminders` kuyruğu) ayrı tablo istemez. Aşama tarihlerinden ve ayarlardan hesaplanır; gönderilenler, tekrar göndermeyi önlemek için `notification` ve `email_outbox` üzerinden takip edilir (`related_type/related_id` + tür ile tekilleştirme).
-
-### 2.8 Sertifika, sponsor, bütçe, envanter, görevler, dosyalar
-
-```mermaid
-erDiagram
-  EVENT ||--o{ CERTIFICATE_TEMPLATE : ""
-  EVENT ||--o{ CERTIFICATE_RULE : ""
-  USER ||--o{ CERTIFICATE : ""
-  CERTIFICATE }o--o| AWARD : ""
-  EVENT ||--o{ SPONSOR : ""
-  SPONSOR ||--o{ SPONSOR_CONTRIBUTION : ""
-  EVENT ||--o{ BUDGET_CATEGORY : ""
-  BUDGET_CATEGORY ||--o{ BUDGET_ENTRY : ""
-  EQUIPMENT ||--o{ EQUIPMENT_ASSIGNMENT : ""
-  EVENT ||--o{ MEAL_PLAN : ""
-  EVENT ||--o{ ORG_TASK : ""
-  USER ||--o{ FILE_OBJECT : "yükler"
-
-  CERTIFICATE_TEMPLATE {
+  certificate_templates {
     uuid id PK
     uuid event_id FK
-    enum type "PARTICIPANT, INSTRUCTOR, ASSISTANT, JURY, AWARD"
-    text html_template "izinli değişkenler"
-    uuid background_file_id FK
   }
-  CERTIFICATE_RULE {
-    uuid id PK
-    uuid event_id FK
-    enum type
-    jsonb conditions "ör. min devam yüzdesi, final teslim var"
-  }
-  CERTIFICATE {
+  certificates {
     uuid id PK
     uuid event_id FK
     uuid user_id FK
-    enum type
     uuid award_id FK
-    string serial_no UK "BAUN-GJ-2026-000123"
-    string verify_code UK "tahmin edilemez"
-    enum status "VALID, REVOKED"
-    uuid pdf_file_id FK
-    timestamptz issued_at
-    timestamptz revoked_at
-    text revoke_reason
+    text serial_no
+    certificate_status status
   }
-  SPONSOR {
+  sponsors {
     uuid id PK
     uuid event_id FK
-    string name
     uuid logo_file_id FK
-    string url
-    string tier
+    integer amount_kurus
   }
-  SPONSOR_CONTRIBUTION {
-    uuid id PK
-    uuid sponsor_id FK
-    enum kind "CASH, IN_KIND"
-    numeric amount
-    text description
-  }
-  BUDGET_CATEGORY {
+  budget_entries {
     uuid id PK
     uuid event_id FK
-    string name
-    enum direction "INCOME, EXPENSE"
+    text category
+    integer amount_kurus
+    uuid created_by FK
   }
-  BUDGET_ENTRY {
+  equipment {
     uuid id PK
-    uuid event_id FK
-    uuid category_id FK
-    numeric amount
-    date entry_date
-    text description
-    enum source "MANUAL, PAYOUT, SPONSOR"
-    uuid source_id
+    text kind
+    text serial_no
   }
-  EQUIPMENT {
-    uuid id PK
-    string name
-    string serial_no UK
-    string kind
-    bool is_active
-  }
-  EQUIPMENT_ASSIGNMENT {
+  equipment_assignments {
     uuid id PK
     uuid equipment_id FK
     uuid event_id FK
     uuid team_id FK
-    uuid user_id FK
-    string workspace "masa/oda"
-    timestamptz from_at
-    timestamptz to_at
   }
-  MEAL_PLAN {
+  meal_plans {
     uuid id PK
     uuid event_id FK
-    date day
-    string meal
-    int headcount
-    text notes
   }
-  ORG_TASK {
+  org_tasks {
     uuid id PK
     uuid event_id FK
-    string title
     uuid assignee_id FK
-    enum status "TODO, DOING, DONE"
-    date due_on
-  }
-  FILE_OBJECT {
-    uuid id PK
-    enum bucket "PRIVATE, PUBLIC, GAMES"
-    string object_key UK
-    string mime
-    bigint size_bytes
-    string sha256
-    string original_name "temizlenmiş"
-    uuid owner_id FK
-    enum scan_status "PENDING, CLEAN, INFECTED, SKIPPED"
+    task_status status
   }
 ```
 
-- **Sertifika doğrulama:** Her PDF'te belge numarası ve doğrulama sayfasına giden bir QR kod bulunur. `GET /verify/:code` herkese açıktır. Yalnızca ad-soyad (kısaltılmış), belge türü, etkinlik ve geçerlilik durumunu döner. `REVOKED` belge "geçersiz" olarak gösterilir (AT-22).
-- **Otomatik tanımlama:** Kurallar (`CERTIFICATE_RULE`) değerlendirilir, uygun kişilere `CERTIFICATE` kaydı açılır ve PDF üretimi kuyruğa eklenir.
-- `EQUIPMENT_ASSIGNMENT`: Aynı ekipmanın zaman aralıkları çakışamaz (`EXCLUDE USING gist`, `btree_gist` eklentisiyle).
+<details><summary>Tablolar (16)</summary>
 
-## 3. İndeksler (özet)
+#### announcements
+`id` uuid, `event_id` uuid?, `title` text, `body` text, `target_roles` event_role[], `publish_at` timestamptz, `send_email` boolean, `dispatched_at` timestamptz?, `created_by` uuid?, `created_at` timestamptz
 
-| Tablo | İndeks | Amaç |
-|---|---|---|
-| `application` | `(event_id, status, category)`, `(student_no, status)` | Filtreleme, önceki ret tespiti |
-| `application_review` | `(reviewer_id, status)` | "Puanlamam" ilerlemesi |
-| `attendance` | `(user_id)`, `(session_id, status)` | Devam oranı |
-| `team_member` | `(user_id) WHERE left_at IS NULL` | Takım yetkisi |
-| `game_build` | `(game_id, created_at DESC)` | Sürüm geçmişi |
-| `jury_evaluation` | `(event_id, status)` | Eksik değerlendirme takibi |
-| `notification` | `(user_id, read_at, created_at DESC)` | Okunmamışlar |
-| `media_item` | `(event_id, moderation, created_at DESC)` | Galeri ve canlı duvar |
-| `email_outbox` | `(status, next_attempt_at)` | Worker taraması |
-| `audit_log` | `(entity_type, entity_id)`, `(event_id, created_at DESC)` | Denetim |
-| `session` | `(user_id) WHERE revoked_at IS NULL` | Oturum iptali |
+- İndeksler: `(event_id, publish_at)`
+- Diğer alanlara bağlar: created_by → users, event_id → events
 
-## 4. Etkinlik ayarları şeması (`event.settings`)
+#### notifications
+`id` uuid, `user_id` uuid, `title` text, `body` text, `link` text?, `dedupe_key` text?, `created_at` timestamptz, `read_at` timestamptz?
 
-```ts
-// packages/shared/src/settings/event-settings.ts
-export const EventSettingsV1 = z.object({
-  schemaVersion: z.literal(1),
-  application: z.object({
-    allowedEmailDomains: z.array(z.string()).min(1),          // ["ogr.balikesir.edu.tr"]
-    emailLocalPartMustEqualStudentNo: z.boolean(),
-    studentNoPattern: z.string(),                               // regex
-    transcriptMaxMb: z.number().int().positive().max(10),
-    transcriptMimeTypes: z.array(z.string()),                   // ["application/pdf"]
-  }),
-  selection: z.object({
-    priorityClassYears: z.array(z.number().int()),              // [2, 3]
-    priorityClassBonus: z.number().min(0),
-    priorRejectionBonus: z.number().min(0),
-    tieBreakers: z.array(z.enum(["GPA", "SUBMITTED_AT", "CLASS_YEAR"])),
-    invitationResponseHours: z.number().int().positive(),
-    autoInviteWaitlist: z.boolean(),
-  }),
-  attendance: z.object({
-    requiredPercent: z.number().min(0).max(100),                // 80
-    lateAfterMinutes: z.number().int().min(0),
-    excusedCountsAsPresent: z.boolean(),
-    qrRotateSeconds: z.number().int().min(10).max(300),
-    warnBelowPercent: z.number().min(0).max(100),
-  }),
-  teams: z.object({
-    teamCount: z.number().int().positive(),                     // 8
-    composition: z.object({ PROGRAMMER: z.number().int().min(0), DESIGNER: z.number().int().min(0) }),
-    balanceBy: z.enum(["NONE", "SELECTION_SCORE", "CLASS_YEAR"]),
-  }),
-  jam: z.object({
-    submissionDeadline: z.coerce.date(),
-    allowLateSubmissionMinutes: z.number().int().min(0),        // genelde 0
-    html5MaxMb: z.number().int().positive(),
-  }),
-  results: z.object({
-    publishAt: z.coerce.date(),
-    tieBreakers: z.array(z.string()),
-    publicVote: z.object({ enabled: z.boolean(), opensAt: z.coerce.date(), closesAt: z.coerce.date(), votesPerVoter: z.number().int().min(1) }),
-  }),
-  storage: z.object({ userQuotaMb: z.number().int(), teamQuotaMb: z.number().int() }),
-  retention: z.object({ transcriptDeleteDaysAfterEventEnd: z.number().int().min(0) }),
-});
-```
+- Kurallar: `UNIQUE (user_id, dedupe_key)`
+- İndeksler: `(user_id, read_at, created_at)`
+- Diğer alanlara bağlar: user_id → users
 
-Kontenjanlar `quota`, aşama tarihleri `event_phase`, tema açıklama zamanı `jam_theme.reveal_at` tablolarında tutulur. Ayar şeması değiştiğinde `schemaVersion` artar ve eski kayıtlar migrasyonla yükseltilir.
+#### media_albums
+`id` uuid, `event_id` uuid, `title` text, `created_at` timestamptz
 
-## 5. Arşiv bütünlüğü
-- `ARCHIVED` durumundaki etkinliğe ait kayıtlara yazma isteği servis katmanında `EVENT_ARCHIVED` (409) ile reddedilir. Tüm yazma uç noktaları ortak `EventWritableGuard`'dan geçer.
-- Arşiv sayfası yalnızca `Public*Dto` alanlarını gösterir: takım ve oyun adları, katılımcıların ad-soyadı (ayardan gizlenebilir), sonuçlar, herkese açık medya. Öğrenci numarası, e-posta, telefon, GNO, transkript, notlar, ücretler ve iletişim bilgileri arşivde **hiçbir zaman** yer almaz.
-- Tema `FROZEN`, varlık dosyaları içerik özetiyle adlandırıldığı için yeni etkinlikler eski sayfaları değiştiremez.
+- Kurallar: `UNIQUE (event_id, title)`
+- Diğer alanlara bağlar: event_id → events
 
-## 6. Kişisel veri ve saklama
-- Transkriptler, etkinlik bitiminden `retention.transcriptDeleteDaysAfterEventEnd` gün sonra worker tarafından silinir. Silme denetim kaydına yazılır.
-- Kullanıcı hesabını silmek isterse kişisel alanlar anonimleştirilir (`full_name` → "Silinmiş kullanıcı", e-posta ve telefon temizlenir). Arşivdeki oyun ve sonuç kayıtları bütünlük için korunur.
-- Geliştirme ve test ortamlarında yalnızca `packages/db/seed` içindeki sentetik veri kullanılır.
+#### media_items
+`id` uuid, `event_id` uuid, `album_id` uuid?, `uploader_id` uuid?, `kind` media_kind, `file_id` uuid, `caption` text, `alt_text` text, `visibility` visibility, `moderation` moderation, `created_at` timestamptz
 
-## 7. Seed (örnek veri) planı
-Doküman en az üç etkinlik istiyor:
+- İndeksler: `(event_id, moderation, created_at)`
+- Diğer alanlara bağlar: event_id → events, file_id → files, uploader_id → users
 
-| Etkinlik | Durum | İçerik |
-|---|---|---|
-| GameJam I · geçmiş yıl | `ARCHIVED` | Donmuş tema, takımlar, oyunlar, kazananlar, medya |
-| GameJam II · 2025 | `PUBLISHED`, tamamlanmış (sonuçlar açık) | Yapısı gerçek etkinlikle aynı (16 programcı + 8 tasarımcı, 8 takım, 2+1), kişiler sentetik |
-| Bahar Kampı · 2026 | `PUBLISHED`, eğitim veya Jam aşamasında | Oturumlar, yoklamalar, hakedişler, teslimler sürüyor |
-| GameJam III · 2026 | `PUBLISHED`, başvuru açık | Form, başvurular, değerlendirme |
+#### media_likes
+`item_id` uuid, `user_id` uuid
 
-Demo hesapları: rol başına en az bir hesap. Parolalar yalnızca seed çıktısında ve teslim belgesinde yer alır, kodda tutulmaz.
+- Diğer alanlara bağlar: user_id → users
+
+#### media_comments
+`id` uuid, `item_id` uuid, `author_id` uuid, `body` text, `moderation` moderation, `created_at` timestamptz
+
+- İndeksler: `(item_id, created_at)`
+- Diğer alanlara bağlar: author_id → users
+
+#### media_tags
+`id` uuid, `item_id` uuid, `user_id` uuid?, `team_id` uuid?
+
+- Kurallar: `CHECK (((user_id IS NULL) <> (team_id IS NULL)))` · `UNIQUE NULLS NOT DISTINCT (item_id, user_id, team_id)`
+- Diğer alanlara bağlar: team_id → teams, user_id → users
+
+#### content_reports
+`id` uuid, `item_id` uuid, `comment_id` uuid?, `reporter_id` uuid, `reason` text, `status` report_status, `resolved_by` uuid?, `created_at` timestamptz
+
+- Kurallar: `UNIQUE NULLS NOT DISTINCT (item_id, comment_id, reporter_id)`
+- İndeksler: `(status)`
+- Diğer alanlara bağlar: reporter_id → users, resolved_by → users
+
+#### certificate_templates
+`id` uuid, `event_id` uuid, `type` certificate_type, `title` text, `body` text, `signatory` text, `min_attendance` integer?, `require_final_build` boolean
+
+- Kurallar: `UNIQUE (event_id, type)`
+- Diğer alanlara bağlar: event_id → events
+
+#### certificates
+`id` uuid, `event_id` uuid, `user_id` uuid, `type` certificate_type, `award_id` uuid?, `serial_no` text, `verify_code` text, `status` certificate_status, `snapshot` jsonb, `issued_at` timestamptz, `revoked_at` timestamptz?, `revoke_reason` text?
+
+- Kurallar: `CHECK (((status = 'VALID'::certificate_status) OR (length(TRIM(BOTH FROM revoke_reason)) > 0)))` · `UNIQUE NULLS NOT DISTINCT (event_id, user_id, type, award_id)` · `UNIQUE (serial_no)` · `UNIQUE (verify_code)`
+- Diğer alanlara bağlar: award_id → awards, event_id → events, user_id → users
+
+#### sponsors
+`id` uuid, `event_id` uuid, `name` text, `url` text?, `tier` text, `logo_file_id` uuid?, `support_kind` support_kind, `amount_kurus` integer, `support_note` text, `sort_order` integer
+
+- Kurallar: `CHECK ((amount_kurus >= 0))` · `UNIQUE (event_id, name)`
+- Diğer alanlara bağlar: event_id → events, logo_file_id → files
+
+#### budget_entries
+`id` uuid, `event_id` uuid, `direction` budget_direction, `category` text, `amount_kurus` integer, `entry_date` date, `description` text, `created_by` uuid?
+
+- Kurallar: `CHECK ((amount_kurus > 0))`
+- İndeksler: `(event_id, entry_date)`
+- Diğer alanlara bağlar: created_by → users, event_id → events
+
+#### equipment
+`id` uuid, `name` text, `kind` text, `serial_no` text, `is_active` boolean
+
+- Kurallar: `UNIQUE (serial_no)`
+
+#### equipment_assignments
+`id` uuid, `equipment_id` uuid, `event_id` uuid, `team_id` uuid?, `workspace` text, `from_at` timestamptz, `to_at` timestamptz
+
+- Kurallar: `CHECK ((to_at > from_at))` · `EXCLUDE USING gist (equipment_id WITH =, tstzrange(from_at, to_at) WITH &&)`
+- İndeksler: `(event_id)`
+- Diğer alanlara bağlar: event_id → events, team_id → teams
+
+#### meal_plans
+`id` uuid, `event_id` uuid, `day` date, `meal` text, `headcount` integer, `note` text
+
+- Kurallar: `CHECK ((headcount > 0))` · `UNIQUE (event_id, day, meal)`
+- Diğer alanlara bağlar: event_id → events
+
+#### org_tasks
+`id` uuid, `event_id` uuid, `title` text, `assignee_id` uuid?, `status` task_status, `due_on` date?, `created_at` timestamptz
+
+- İndeksler: `(event_id, status)`
+- Diğer alanlara bağlar: assignee_id → users, event_id → events
+
+</details>
+
+<!-- otomatik:bitir -->

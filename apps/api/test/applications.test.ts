@@ -187,6 +187,14 @@ describe('Seçim ve kabul', () => {
     expect((await first.client.request('GET', `/me/applications/${first.id}`)).body.invitation.status).toBe('SENT');
     await h.db.update(s.emailOutbox).set({ status: 'FAILED' }).where(eq(s.emailOutbox.id, mails[0]!.id));
     expect((await organizer.request('POST', `/events/${event.id}/mails/${mails[0]!.id}/retry`)).status).toBe(204);
+    const service = h.app.get(MailService) as unknown as { transport: unknown; deliverPending: (n: number) => Promise<number> };
+    const real = service.transport; const delivered: string[] = [];
+    service.transport = { sendMail: async (m: { text: string }) => { delivered.push(m.text); } };
+    await service.deliverPending(100); service.transport = real;
+    const [sent] = await h.db.select().from(s.emailOutbox).where(eq(s.emailOutbox.id, mails[0]!.id));
+    expect(sent!.status).toBe('SENT');
+    expect(delivered.join()).toMatch(/etkinlestir\?t=[\w-]{20,}/); // kişiye giden metinde bağlantı tam
+    expect(sent!.body).toContain('?t=[gizlendi]'); // saklanan kopyada belirteç yok
 
     await h.db.update(s.invitations).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(s.invitations.applicationId, first.id));
     expect((await first.client.request('POST', `/me/applications/${first.id}/respond`, { accept: true })).body.code).toBe('INVITATION_EXPIRED');

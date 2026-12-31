@@ -21,6 +21,8 @@ export interface QueueMail {
 const MAX_ATTEMPTS = 5;
 export const renderTemplate = (text: string, vars: Record<string, string>) =>
   text.replace(/\{\{\s*([\w]+)\s*\}\}/g, (_, key: string) => vars[key] ?? '');
+/** Gönderilen e-postanın kopyasında tek kullanımlık kod ve bağlantı belirteci kalmaz; veritabanında yalnızca özetleri durur. */
+export const withoutSecrets = (text: string) => text.replace(/([?&]t=)[\w-]+/g, '$1[gizlendi]').replace(/\b\d{6}\b/g, '[gizlendi]');
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 @Injectable()
@@ -58,7 +60,7 @@ export class MailService {
       if (!mail) continue;
       try {
         await this.send(mail.toEmail, mail.subject, mail.body);
-        await this.db.update(emailOutbox).set({ status: 'SENT', sentAt: new Date(), lastError: null }).where(eq(emailOutbox.id, id));
+        await this.db.update(emailOutbox).set({ status: 'SENT', sentAt: new Date(), lastError: null, ...(this.config.SMTP_URL && { subject: withoutSecrets(mail.subject), body: withoutSecrets(mail.body) }) }).where(eq(emailOutbox.id, id));
       } catch (error) {
         const failed = mail.attempts >= MAX_ATTEMPTS;
         await this.db.update(emailOutbox).set({
