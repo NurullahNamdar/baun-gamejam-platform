@@ -28,8 +28,8 @@ export function CodeForm({ next, demo, note, domains }: { next: string; demo: bo
   );
 }
 
-export function LoginPanel({ next, demo }: { next: string; demo: boolean }) {
-  const [mode, setMode] = useState<'password' | 'code'>('password');
+export function LoginPanel({ next, demo, initial }: { next: string; demo: boolean; initial: 'password' | 'code' }) {
+  const [mode, setMode] = useState(initial);
   const form = useSubmit();
   return (
     <div className="space-y-5">

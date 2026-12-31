@@ -82,7 +82,7 @@ function Shell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-20 flex h-15 items-center gap-2 border-b bg-surface px-4 lg:px-8">
           <Link href="/" className="font-brand font-extrabold text-link no-underline lg:hidden">BAÜN</Link>
           {event ? <Link href={`/etkinlik/${event.slug}`} className="min-w-0 truncate text-sm text-muted underline-offset-4 hover:underline max-lg:ml-2">{event.status === 'DRAFT' ? `${event.name} (taslak)` : `${event.name} sayfası`}</Link> : <span className="text-sm text-muted max-lg:ml-2">Panelim</span>}
-          <div className="ml-auto flex items-center gap-1"><ThemeToggle /><Notifications /><Link href="/panel/profil" aria-label={`${user.fullName}, profil`} className="ml-1 rounded-full"><Avatar text={initials(user.fullName)} /></Link></div>
+          <div className="ml-auto flex items-center gap-1"><ThemeToggle /><Notifications /><Link href="/panel/profil" className="ml-1 rounded-full"><Avatar text={initials(user.fullName)} /><span className="sr-only">Profil: {user.fullName}</span></Link></div>
         </header>
         <main id="icerik" className="mx-auto w-full max-w-[1440px] flex-1 space-y-6 px-4 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-12">
           {event?.status === 'ARCHIVED' && <p className="rounded-xl bg-[var(--corp-bg)] px-4 py-3 text-sm text-[var(--corp-fg)]">Bu etkinlik arşivlendi. Kayıtlar görüntülenebilir ama değiştirilemez.</p>}{children}

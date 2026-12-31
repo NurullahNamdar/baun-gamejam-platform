@@ -109,7 +109,7 @@ export function Badge({ tone = 'calm', children }: { tone?: Tone; children: Reac
 
 export function Card({ title, actions, children, className, flush }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={cx('rounded-2xl border bg-surface', className)}>
+    <section className={cx('min-w-0 rounded-2xl border bg-surface', className)}>
       {(title || actions) && <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3"><h2 className="text-lg font-semibold">{title}</h2>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>}
       <div className={flush ? '' : cx('px-5 pb-5', !title && !actions && 'pt-5')}>{children}</div>
     </section>

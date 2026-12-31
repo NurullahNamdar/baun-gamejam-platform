@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "pnpm --filter @gj/shared build && pnpm --filter @gj/api build && pnpm --filter @gj/web build",
     "dev": "pnpm --filter @gj/shared build && pnpm --parallel --filter @gj/api --filter @gj/web dev",
@@ -16,7 +18,12 @@
     "db:seed": "pnpm --filter @gj/api db:seed"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
     "@types/node": "^24.0.0",
+    "@types/pngjs": "^6.0.5",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
     "typescript": "~5.9.3"
   }
 }
