@@ -2,6 +2,8 @@
 
 Balıkesir Üniversitesi'ndeki kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten web uygulaması. Her yıl yeni bir etkinlik, kod değiştirmeden panelden kurulur. İleri İnternet Programlama dönem projesi, Nurullah Namdar.
 
+**Canlı:** https://gamejam.34-185-138-107.sslip.io · **Tur:** https://gamejam.34-185-138-107.sslip.io/nasil-incelenir
+
 ## Neler var
 
 - **Vitrin:** her etkinliğin kendi teması, geri sayım, program, SSS, oyun sayfaları, galeri, canlı duvar ve arşiv

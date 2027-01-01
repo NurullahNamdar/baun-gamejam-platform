@@ -48,6 +48,8 @@ node infra/scripts/canli-kontrol.mjs https://SITE https://OYUN   # başka bir bi
 
 **Güncelleme:** `sudo sh infra/scripts/guncelle.sh` önce yedek alır, sonra kodu çeker, imajları derler ve migrasyonları uygular. Migrasyonlar geriye alınmaz; sorun olursa önceki sürüme dönüp yedekten yükleyin.
 
+**Canlı denetim:** GitHub'da *Actions → Canlı denetim → Run workflow* yayındaki siteyi dışarıdan dener (başlıklar, 11 tarayıcı akışı, sayfa hızı) ve sonunda demo verisini sıfırlar. Saatte bir kez çalıştırılabilir; sıfırlama saatte üç istekle sınırlıdır.
+
 **İzleme:** `/api/v1/health` veritabanı bağlantısını da denetler. Günlükler: `sudo docker compose -f infra/compose.prod.yml logs -f api worker`.
 
 ## 3. Yedekleme ve geri yükleme
