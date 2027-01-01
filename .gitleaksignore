@@ -1,0 +1,3 @@
+# İkisi de gerçek değil: CI'ın geçici ortamındaki sahte anahtar ve testte yazılan uydurma parola.
+39ddd8d8caa9ce0b50d10e4424b80c25a6be6ec2:.github/workflows/ci.yml:generic-api-key:53
+82cd3489f1dc90d10267a5a43c4317ae69be326a:apps/api/test/auth-events.test.ts:generic-api-key:44

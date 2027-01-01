@@ -28,6 +28,10 @@ Ubuntu 24.04, 2 çekirdek, en az 2 GB bellek (derleme için 4 GB önerilir), 20 
 
 İki ad gerekir: site ve oyunlar. Alan adı yoksa sunucu IP'siyle ücretsiz `sslip.io` adı kullanılabilir; `34.1.2.3` için `gamejam.34-1-2-3.sslip.io` ve `oyun.34-1-2-3.sslip.io`.
 
+**Tek adımda:** `infra/scripts/sunucu-kur.sh` boş bir sunucuda takas alanı, Docker, kod, rastgele gizli değerler ve servislerin hepsini kurar. Google Cloud'da sunucu açarken *Startup script* alanına yapıştırmak yeterlidir.
+
+**Elle:**
+
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
 git clone <depo adresi> gamejam && cd gamejam
@@ -42,7 +46,7 @@ node infra/scripts/canli-kontrol.mjs https://SITE https://OYUN   # başka bir bi
 - **Demo olmayan kurulum:** `DEMO_MODE=false` ve `SMTP_URL` ayarlayın, sonra ilk yöneticiyi açın:
   `sudo docker compose -f infra/compose.prod.yml --env-file infra/.env run --rm api node dist/db/create-admin.js eposta@ornek.com "Ad Soyad"`
 
-**Güncelleme:** `git pull` ve aynı `up -d --build` komutu. Önce yedek alın. Migrasyonlar geriye alınmaz; sorun olursa önceki sürüme dönüp yedekten yükleyin.
+**Güncelleme:** `sudo sh infra/scripts/guncelle.sh` önce yedek alır, sonra kodu çeker, imajları derler ve migrasyonları uygular. Migrasyonlar geriye alınmaz; sorun olursa önceki sürüme dönüp yedekten yükleyin.
 
 **İzleme:** `/api/v1/health` veritabanı bağlantısını da denetler. Günlükler: `sudo docker compose -f infra/compose.prod.yml logs -f api worker`.
 
