@@ -2,7 +2,7 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) · Sürümleme: [SemVer](https://semver.org/lang/tr/)
 
-## [1.0.0] - 2027-01-03
+## [1.0.0] - 2027-01-01
 
 İlk teslim sürümü.
 
@@ -15,6 +15,7 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) · Sürümle
 - Sürümlü oyun teslimi, yalıtılmış HTML5 oyun, jüri, ödül ve halk oylaması
 - Duyuru, bildirim, e-posta şablonu ve kuyruğu, medya, belge, bütçe, sponsor, lojistik, raporlar
 - Beş örnek etkinlik, beş özgün oyun ve altı demo rolü
+- Yayındaki siteyi dışarıdan deneyen `Canlı denetim` iş akışı
 - Docker kurulumu, otomatik HTTPS, gece yedeği, geri yükleme ve yayın kontrolü
 
 ### Güvenlik
