@@ -1,0 +1,35 @@
+name: Canlı denetim
+# Yayındaki siteyi dışarıdan dener: başlıklar, oturum, tarayıcı akışları, sayfa hızı. Sonunda demo verisini sıfırlar.
+on:
+  workflow_dispatch:
+    inputs:
+      site: { description: Site adresi, required: true, default: 'https://gamejam.34-185-138-107.sslip.io' }
+      oyun: { description: Oyun adresi, required: true, default: 'https://oyun.34-185-138-107.sslip.io' }
+permissions: { contents: read }
+concurrency: { group: canli }
+
+jobs:
+  denetim:
+    runs-on: ubuntu-24.04
+    env: { E2E_URL: '${{ inputs.site }}', GAMES: '${{ inputs.oyun }}', E2E_SKIP_RESET: '1' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Yayın kontrolü
+        run: node infra/scripts/canli-kontrol.mjs "$E2E_URL" "$GAMES"
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node infra/scripts/demo-sifirla.mjs "$E2E_URL"
+      - name: Tarayıcı akışları
+        run: pnpm test:e2e akislar
+      - name: Sayfa hızı
+        if: always()
+        run: pnpm test:e2e performans; cat docs/olcumler/sayfalar.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Demo verisini sıfırla
+        if: always()
+        run: node infra/scripts/demo-sifirla.mjs "$E2E_URL"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: canli-rapor, path: playwright-report, retention-days: 30 }

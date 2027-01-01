@@ -69,11 +69,12 @@ Ayrıntı: [API](olcumler/api.md), [sayfalar](olcumler/sayfalar.md).
 - 100 eş zamanlı bağlantıda açık sayfa verisi saniyede en az 1.890 istek, p95 en çok 110 ms.
 - 200 öğrencinin aynı anda transkriptle başvurusu 2,1 saniyede tamamlanır, hata yoktur.
 - 40 takımın aynı anda 2 MB'lık oyun yüklemesi 1,1 saniyede, 300 eş zamanlı oy 1,9 saniyede tamamlanır.
-- Orta seviye telefon benzetiminde en büyük içerik en geç 1,2 saniyede görünür; içerik kayması 0'dır.
+- Orta seviye telefon benzetiminde en büyük içerik en geç 1 saniyede görünür; içerik kayması 0'dır.
 
-**Ölçümün gösterdiği iki sorun düzeltildi:**
+**Ölçümün gösterdiği üç sorun düzeltildi:**
 
 | Sorun | Önce | Sonra |
 |---|---|---|
 | Aday listesi puanı her satır için ayrı hesaplıyordu (2.000 başvuru, 20 bağlantı) | 45 istek/sn, p95 618 ms | 88 istek/sn, p95 300 ms |
 | Aynı sayfada kartlar geç gelince içerik kayıyordu | CLS 0,262 | 0 |
+| Türkçe harfler için altı ailenin bütün genişletilmiş Latin dosyası iniyordu | Ana sayfa 556 KB, LCP 1.164 ms | 392 KB, LCP 784 ms |

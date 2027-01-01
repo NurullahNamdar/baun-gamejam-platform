@@ -4,10 +4,10 @@ Bu dosya `pnpm test:e2e performans` komutuyla üretilir. Üretim derlemesi, orta
 
 | Sayfa | İlk bayt (ms) | LCP (ms) | CLS | Betik (KB) | Toplam (KB) |
 |---|---:|---:|---:|---:|---:|
-| Ana sayfa | 152 | 1164 | 0.000 | 160 | 556 |
-| Etkinlik vitrini | 155 | 1164 | 0.000 | 160 | 491 |
-| Başvuru formu girişi | 157 | 608 | 0.000 | 164 | 433 |
-| Oyun sayfası | 155 | 484 | 0.000 | 162 | 438 |
-| Arşiv | 154 | 1120 | 0.000 | 159 | 543 |
-| Organizatör: başvuru listesi | 274 | 544 | 0.000 | 206 | 470 |
-| Organizatör: raporlar | 234 | 556 | 0.000 | 203 | 442 |
+| Ana sayfa | 151 | 784 | 0.000 | 160 | 392 |
+| Etkinlik vitrini | 153 | 828 | 0.000 | 160 | 353 |
+| Başvuru formu girişi | 153 | 420 | 0.000 | 164 | 305 |
+| Oyun sayfası | 160 | 444 | 0.000 | 162 | 313 |
+| Arşiv | 152 | 944 | 0.000 | 159 | 391 |
+| Organizatör: başvuru listesi | 151 | 428 | 0.000 | 206 | 345 |
+| Organizatör: raporlar | 280 | 524 | 0.000 | 203 | 336 |

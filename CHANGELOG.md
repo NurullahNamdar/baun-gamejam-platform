@@ -22,4 +22,5 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) · Sürümle
 - Gönderilen e-postanın saklanan kopyasından tek kullanımlık kod ve bağlantılar siliniyor
 
 ### Başarım
+- Türkçe harfler için küçültülmüş yazı tipleri: ana sayfa 556 KB'tan 392 KB'a indi
 - Aday listesinin puan sorgusu 2.000 başvuruda iki kat hızlandı
