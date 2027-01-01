@@ -78,3 +78,16 @@ Ayrıntı: [API](olcumler/api.md), [sayfalar](olcumler/sayfalar.md).
 | Aday listesi puanı her satır için ayrı hesaplıyordu (2.000 başvuru, 20 bağlantı) | 45 istek/sn, p95 618 ms | 88 istek/sn, p95 300 ms |
 | Aynı sayfada kartlar geç gelince içerik kayıyordu | CLS 0,262 | 0 |
 | Türkçe harfler için altı ailenin bütün genişletilmiş Latin dosyası iniyordu | Ana sayfa 556 KB, LCP 1.164 ms | 392 KB, LCP 784 ms |
+
+## 6. Canlı doğrulama
+
+1 Ocak 2027, https://gamejam.34-185-138-107.sslip.io · [GitHub Actions kaydı](https://github.com/NurullahNamdar/baun-gamejam-platform/actions/runs/53141123816). Denetim, sunucu güncellenip yeniden başlatıldıktan hemen sonra GitHub'ın makinelerinden yapıldı.
+
+| Denetim | Sonuç |
+|---|---|
+| Yayın kontrolü (HTTPS, HSTS, CSP, çerez, CSRF, oyun adresi, hata iletisi) | 12 / 12 |
+| Tarayıcı akışları (§3) | 11 / 11 |
+| Sayfa hızı, telefon benzetimi | En büyük içerik en geç 1.308 ms, kayma en çok 0,044 |
+| Yeniden başlatma | Bütün servisler kendiliğinden açıldı |
+
+Canlıda yedekten geri yükleme denenmedi; aynı betikler CI'ın `docker` işinde her değişiklikte denenir. Güncelleme öncesi yedek canlıda alındı.
