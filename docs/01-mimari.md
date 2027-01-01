@@ -150,6 +150,7 @@ Zamanlar `timestamptz` tutulur, `Europe/Istanbul` ile gösterilir. Süre kontrol
 - Açık sayfa verisi API içinde 10 sn önbellektedir; görseller WebP, küçük resimler ayrı, genel dosyalar bir yıl önbelleklenir.
 - Listeler sunucuda sayfalanır, süzülür ve sıralanır.
 - Sayfa başına yaklaşık 160–210 KB betik; oyun yalnızca "Oyna" denince yüklenir.
+- Yazı tipleri sitenin kendisinden gelir; Türkçe'ye özgü harfler 2–4 KB'lık ayrı dosyalardadır (`apps/web/src/app/turkce-harfler.css`).
 - Ölçümler: [API](olcumler/api.md), [sayfalar](olcumler/sayfalar.md).
 
 ## 7. Ortamlar

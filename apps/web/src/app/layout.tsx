@@ -1,9 +1,9 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource/jersey-15';
-import '@fontsource-variable/montserrat';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/outfit';
+import './turkce-harfler.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
